@@ -88,13 +88,14 @@ hybrids.
 
 ## How it is checked
 
-Every algorithm runs its official vectors: NIST (CAVP for ECDSA and RSA,
-the examples of FIPS 180-4, 197 and 202), the appendices of the RFCs (8032, 8439, 8452, 9106, 9180,
-7914, 6979, 10073 and others), Project Wycheproof (AEADs, ECDSA, ECDH,
-EdDSA, XDH, RSA, ML-KEM, ML-DSA, HPKE) and the IETF drafts for X-Wing and
-hybrid KEMs. The whole suite runs on the Dart VM, in Chrome and Node with
-dart2js and with dart2wasm, on the oldest supported and the current Dart
-SDK, and a self-test runs inside workerd (Cloudflare Workers).
+Every algorithm runs its official vectors: NIST CAVP (SHA-1, SHA-2,
+SHA-3, SHAKE, AES, AES-GCM, ECDSA, RSA), the appendices of the RFCs (8032,
+8439, 8452, 9106, 9180, 7914, 6979, 10073 and others), Project Wycheproof
+(AEADs, ECDSA, ECDH, EdDSA, XDH, RSA, ML-KEM, ML-DSA, HPKE) and the IETF
+drafts for X-Wing and hybrid KEMs. The whole suite runs on the Dart VM, in
+Chrome and Node with dart2js and with dart2wasm, on the oldest supported
+and the current Dart SDK, and a self-test runs inside workerd (Cloudflare
+Workers).
 
 Byte formats of the safe API are fixed and versioned, with stored vectors
 that must stay readable: [doc/SAFE_FORMAT.md](doc/SAFE_FORMAT.md).
@@ -103,6 +104,10 @@ that must stay readable: [doc/SAFE_FORMAT.md](doc/SAFE_FORMAT.md).
 
 `1.0.0-dev`: the API may still change before 1.0.0. The library has not
 had an independent security audit yet.
+
+## Reporting a vulnerability
+
+Please write to vitaliy@quietapps.app; see [SECURITY.md](SECURITY.md).
 
 ## Licence
 

@@ -28,7 +28,7 @@ jobs:
           sdk: ${{ matrix.sdk }}
       - run: dart pub get && (cd packages/castellum_test_vectors && dart pub get)
       - run: dart format --output=none --set-exit-if-changed lib test tool example packages/castellum_test_vectors/lib
-      - run: dart analyze lib test tool/check_lib.dart tool/cavp_rsa_import.dart tool/wycheproof_import.dart example
+      - run: dart analyze lib test tool/check_lib.dart tool/cavp_import.dart tool/cavp_rsa_import.dart tool/wycheproof_import.dart example
       - run: (cd packages/castellum_test_vectors && dart analyze)
       - run: dart run tool/check_lib.dart
       - run: dart pub publish --dry-run

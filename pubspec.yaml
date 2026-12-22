@@ -5,6 +5,8 @@ description: >-
   against NIST, RFC and Wycheproof vectors: AEAD, post-quantum and hybrid
   encryption and signatures, ECC, RSA, hashes, MACs, KDFs, password hashing.
 homepage: https://quietapps.app
+repository: https://github.com/vmaliborskyi/castellum
+issue_tracker: https://github.com/vmaliborskyi/castellum/issues
 topics:
   - cryptography
   - crypto
