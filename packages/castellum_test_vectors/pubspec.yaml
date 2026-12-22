@@ -1,0 +1,11 @@
+name: castellum_test_vectors
+description: Test vectors and helpers for the tests of castellum (Wycheproof, RFC keys). Not published.
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  test: ^1.16.0
+dev_dependencies:
+  lints: ^3.0.0

@@ -1,0 +1,145 @@
+# CI on Forgejo Actions (runner on our build server, host mode): format,
+# analysis and the lib check, then the full test suite on the Dart VM, in
+# Chrome and Node with dart2js and with dart2wasm, and the self-test in
+# workerd, each on the oldest supported (3.13.5) and the current (3.14.5)
+# Dart SDK.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality:
+    runs-on: xmapa-runner
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.13.5', '3.14.5']
+    timeout-minutes: 20
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: .forgejo/scripts/dart-sdk.sh ${{ matrix.sdk }}
+      - run: dart pub get && (cd packages/castellum_test_vectors && dart pub get)
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test tool example packages/castellum_test_vectors/lib
+      - name: Analyze
+        run: |
+          dart analyze lib test tool/check_lib.dart tool/cavp_rsa_import.dart tool/wycheproof_import.dart example
+          (cd packages/castellum_test_vectors && dart analyze)
+      - name: Every file of lib/ is reachable from the public libraries
+        run: dart run tool/check_lib.dart
+      - name: Package check
+        run: dart pub publish --dry-run
+
+  test-vm:
+    needs: quality
+    runs-on: xmapa-runner
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.13.5', '3.14.5']
+    timeout-minutes: 40
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: .forgejo/scripts/dart-sdk.sh ${{ matrix.sdk }}
+      - run: dart pub get
+      - name: Tests, vm
+        run: |
+          dart test -p vm -r expanded
+
+  test-chrome:
+    needs: quality
+    runs-on: xmapa-runner
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.13.5', '3.14.5']
+    timeout-minutes: 120
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: .forgejo/scripts/dart-sdk.sh ${{ matrix.sdk }}
+      - run: dart pub get
+      - name: Tests, chrome (dart2js)
+        run: |
+          dart test -p chrome -j 1 -r expanded
+
+  test-node:
+    needs: quality
+    runs-on: xmapa-runner
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.13.5', '3.14.5']
+    timeout-minutes: 120
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: .forgejo/scripts/dart-sdk.sh ${{ matrix.sdk }}
+      - run: dart pub get
+      - name: Tests, node (dart2js)
+        run: |
+          export PATH="$HOME/tools/node/bin:$PATH"
+          node --version
+          dart test -p node -r expanded
+
+  test-wasm:
+    needs: quality
+    runs-on: xmapa-runner
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.13.5', '3.14.5']
+    timeout-minutes: 120
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: .forgejo/scripts/dart-sdk.sh ${{ matrix.sdk }}
+      - run: dart pub get
+      - name: Tests, chrome (dart2wasm)
+        run: |
+          dart test -p chrome -c dart2wasm -j 1 -r expanded
+
+  test-node-wasm:
+    needs: quality
+    runs-on: xmapa-runner
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.13.5', '3.14.5']
+    timeout-minutes: 120
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: .forgejo/scripts/dart-sdk.sh ${{ matrix.sdk }}
+      - run: dart pub get
+      - name: Tests, node (dart2wasm)
+        run: |
+          export PATH="$HOME/tools/node/bin:$PATH"
+          node --version
+          dart test -p node -c dart2wasm -r expanded
+
+  test-workers:
+    # The library inside workerd, the Cloudflare Workers runtime, through
+    # Miniflare (tool/workers): dart2js only, see tool/workers/run.mjs.
+    needs: quality
+    runs-on: xmapa-runner
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.13.5', '3.14.5']
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: .forgejo/scripts/dart-sdk.sh ${{ matrix.sdk }}
+      - name: Self-test in workerd (dart2js)
+        run: |
+          export PATH="$HOME/tools/node/bin:$PATH"
+          cd tool/workers
+          dart pub get
+          npm ci --no-audit --no-fund
+          DART=dart node run.mjs

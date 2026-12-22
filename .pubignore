@@ -1,0 +1,8 @@
+# The published package holds the library, its documentation and the
+# example; the tests, their vector data (about 15 MB) and the tools are in
+# the repository.
+test/
+packages/
+tool/
+.forgejo/
+.github/

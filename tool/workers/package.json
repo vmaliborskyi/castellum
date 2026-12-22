@@ -1,0 +1,9 @@
+{
+  "name": "castellum-workers-check",
+  "private": true,
+  "type": "module",
+  "description": "Runs the Castellum self-test in workerd (Cloudflare Workers) through Miniflare.",
+  "dependencies": {
+    "miniflare": "5.20261217.1"
+  }
+}

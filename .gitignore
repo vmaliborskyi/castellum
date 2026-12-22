@@ -1,0 +1,19 @@
+pubspec.lock
+/.project
+*.js
+*.deps
+*.map
+
+# idea
+.idea/
+*.iml
+
+# dartdoc
+doc/api/
+
+.pub/
+.packages
+
+.settings/
+.dart_tool/
+

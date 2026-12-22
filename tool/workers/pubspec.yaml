@@ -1,0 +1,10 @@
+name: castellum_workers_check
+description: Castellum self-test for Cloudflare Workers (workerd). Not part of the library.
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  castellum:
+    path: ../..
+  castellum_test_vectors:
+    path: ../../packages/castellum_test_vectors
