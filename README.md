@@ -28,6 +28,8 @@ official test vectors on every platform Dart runs on.
 dart pub add castellum
 ```
 
+[![pub package](https://img.shields.io/pub/v/castellum.svg)](https://pub.dev/packages/castellum)
+
 Dart SDK 3.13 or later.
 
 ## Quick start

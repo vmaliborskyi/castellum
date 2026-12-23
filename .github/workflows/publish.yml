@@ -1,0 +1,18 @@
+# Publishes a version to pub.dev when its tag (v1.2.3, v1.0.0-dev.1) is
+# pushed. pub.dev trusts this repository through GitHub's short-lived
+# OpenID Connect token: no password or token is stored anywhere. The tag
+# must match the version in pubspec.yaml, and the commit must have passed
+# CI before it is tagged.
+
+name: Publish to pub.dev
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+jobs:
+  publish:
+    permissions:
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
