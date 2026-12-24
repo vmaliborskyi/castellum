@@ -1,9 +1,8 @@
 name: castellum
-version: 1.0.0-dev.0
+version: 1.0.0-dev.1
 description: >-
-  Cryptography for Dart and Flutter, written for constant time and checked
-  against NIST, RFC and Wycheproof vectors: AEAD, post-quantum and hybrid
-  encryption and signatures, ECC, RSA, hashes, MACs, KDFs, password hashing.
+  Constant-time cryptography for Dart and Flutter with post-quantum hybrids
+  by default, checked against official NIST, RFC and Wycheproof test vectors.
 homepage: https://quietapps.app
 repository: https://github.com/vmaliborskyi/castellum
 issue_tracker: https://github.com/vmaliborskyi/castellum/issues
