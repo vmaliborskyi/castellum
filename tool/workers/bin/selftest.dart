@@ -15,6 +15,7 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:castellum/core.dart';
+import 'package:castellum/primitives.dart' show CompositeMlDsa;
 import 'package:castellum/safe.dart';
 import 'package:castellum_test_vectors/primitives/data/composite_vectors.dart';
 
@@ -68,6 +69,28 @@ Future<void> _throws<T extends Object>(
   }
   throw _Fail('$what: no ${T.toString()}');
 }
+
+final _c65 = CompositeMlDsa.mlDsa65Ed25519;
+final _c87 = CompositeMlDsa.mlDsa87Ed448;
+final _m4k = Uint8List(4096)..fillRange(0, 4096, 0x5a);
+final _m100k = Uint8List(100 * 1024)..fillRange(0, 100 * 1024, 0xa5);
+
+class _Bench {
+  final Uint8List pk65, sk65, pk87, sk87;
+  late final s65a = _c65.sign(sk65, _m4k);
+  late final s65b = _c65.sign(sk65, _m100k);
+  late final s87a = _c87.sign(sk87, _m4k);
+  late final s87b = _c87.sign(sk87, _m100k);
+  _Bench._(this.pk65, this.sk65, this.pk87, this.sk87);
+  factory _Bench() {
+    final (pk65, sk65) = _c65.generateKeyPair();
+    final (pk87, sk87) = _c87.generateKeyPair();
+    return _Bench._(pk65, sk65, pk87, sk87);
+  }
+}
+
+_Bench? _benchState;
+_Bench get _bench => _benchState ??= _Bench();
 
 final Map<String, Future<void> Function()> _cases = {
   'random': () async {
@@ -222,6 +245,20 @@ final Map<String, Future<void> Function()> _cases = {
   // Timing cases: one operation each, so that the wall time of the request
   // shows its cost (workerd freezes clocks inside a request).
   'empty': () async {},
+  // Benchmark cases (`node run.mjs bench`; skipped by the self-test): one
+  // operation per request on keys and signatures made once per isolate.
+  'bench-keygen-65': () async => _c65.generateKeyPair(),
+  'bench-keygen-87': () async => _c87.generateKeyPair(),
+  'bench-sign-65-4k': () async => _c65.sign(_bench.sk65, _m4k),
+  'bench-sign-87-4k': () async => _c87.sign(_bench.sk87, _m4k),
+  'bench-verify-65-4k': () async =>
+      _true('verify', _c65.verify(_bench.pk65, _m4k, _bench.s65a)),
+  'bench-verify-65-100k': () async =>
+      _true('verify', _c65.verify(_bench.pk65, _m100k, _bench.s65b)),
+  'bench-verify-87-4k': () async =>
+      _true('verify', _c87.verify(_bench.pk87, _m4k, _bench.s87a)),
+  'bench-verify-87-100k': () async =>
+      _true('verify', _c87.verify(_bench.pk87, _m100k, _bench.s87b)),
   'composite-verify': () async {
     final data = jsonDecode(compositeVectorsJson) as Map<String, dynamic>;
     final m = base64.decode(data['m'] as String);

@@ -16,7 +16,13 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { Miniflare } from 'miniflare';
 
 const dart = process.env.DART || 'dart';
-const mode = process.argv[2] === 'wasm' ? 'wasm' : 'js';
+const mode = process.argv.includes('wasm') ? 'wasm' : 'js';
+// `node run.mjs bench [runs]`: instead of the self-test, time the bench-*
+// cases (Composite ML-DSA for Archy) one operation per request, `runs`
+// times each (default 100), and print median and p95 of the wall time
+// minus the median of an empty request.
+const bench = process.argv.includes('bench');
+const runs = Number(process.argv.find((a) => /^\d+$/.test(a)) ?? 100);
 const here = new URL('.', import.meta.url).pathname;
 const build = here + 'build/';
 mkdirSync(build, { recursive: true });
@@ -92,12 +98,43 @@ const mf = new Miniflare({
   ],
 });
 let failed = 0;
+const call = async (name) => {
+  const t0 = performance.now();
+  const text = await (await mf.dispatchFetch('http://castellum/?case=' + encodeURIComponent(name))).text();
+  return [performance.now() - t0, text];
+};
+const stats = (t) => {
+  const s = [...t].sort((a, b) => a - b);
+  const at = (q) => s[Math.round((s.length - 1) * q)];
+  return { median: at(0.5), p95: at(0.95) };
+};
 try {
   const list = await (await mf.dispatchFetch('http://castellum/?case=')).json();
-  for (const name of list.cases) {
-    const t0 = performance.now();
-    const text = await (await mf.dispatchFetch('http://castellum/?case=' + encodeURIComponent(name))).text();
-    const ms = (performance.now() - t0).toFixed(0);
+  if (bench) {
+    const names = list.cases.filter((n) => n.startsWith('bench-'));
+    for (const n of ['empty', ...names]) await call(n); // warm-up, fixtures
+    const te = [];
+    for (let i = 0; i < runs; i++) te.push((await call('empty'))[0]);
+    const empty = stats(te);
+    console.log(`empty request: median ${empty.median.toFixed(2)} ms, p95 ${empty.p95.toFixed(2)} ms (${runs} runs)`);
+    const out = { platform: `workerd (${mode})`, runs, empty };
+    for (const n of names) {
+      const t = [];
+      for (let i = 0; i < runs; i++) {
+        const [ms, text] = await call(n);
+        if (!JSON.parse(text).ok) { failed++; console.log(`FAIL ${n}: ${text.slice(0, 200)}`); break; }
+        t.push(ms - empty.median);
+      }
+      const r = stats(t);
+      out[n] = { median: Number(r.median.toFixed(2)), p95: Number(r.p95.toFixed(2)) };
+      console.log(`${n.padEnd(22)} median ${r.median.toFixed(2).padStart(8)} ms   p95 ${r.p95.toFixed(2).padStart(8)} ms`);
+    }
+    console.log('BENCH ' + JSON.stringify(out));
+    list.cases = [];
+  }
+  for (const name of list.cases.filter((n) => !n.startsWith('bench-'))) {
+    const [t, text] = await call(name);
+    const ms = t.toFixed(0);
     let r;
     try { r = JSON.parse(text); } catch { r = { ok: false, error: text.slice(0, 300) }; }
     if (r.ok) {
