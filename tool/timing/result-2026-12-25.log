@@ -1,0 +1,27 @@
+Dart: Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on "linux_x64"
+Node: v26.15.1
+CPU:  Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz
+== VM (JIT)
+ctEquals   len=32 samples=100000 batch=64  last-byte-differs=60.82 ns  first-byte-differs=60.83 ns  t=-0.26  no difference detected
+earlyExit  len=32 samples=100000 batch=64  last-byte-differs=62.43 ns  first-byte-differs=10.31 ns  t=510.12  DIFFERENCE
+ctEquals   len=256 samples=100000 batch=64  last-byte-differs=369.94 ns  first-byte-differs=370.83 ns  t=-2.82  no difference detected
+earlyExit  len=256 samples=100000 batch=64  last-byte-differs=366.96 ns  first-byte-differs=7.95 ns  t=1450.14  DIFFERENCE
+sink=0
+== AOT
+ctEquals   len=32 samples=100000 batch=64  last-byte-differs=346.54 ns  first-byte-differs=346.80 ns  t=-1.05  no difference detected
+earlyExit  len=32 samples=100000 batch=64  last-byte-differs=337.28 ns  first-byte-differs=19.81 ns  t=2532.08  DIFFERENCE
+ctEquals   len=256 samples=100000 batch=64  last-byte-differs=2674.67 ns  first-byte-differs=2676.29 ns  t=-1.23  no difference detected
+earlyExit  len=256 samples=100000 batch=64  last-byte-differs=2621.06 ns  first-byte-differs=19.87 ns  t=3251.74  DIFFERENCE
+sink=0
+== dart2js -O2 (Node)
+ctEquals   len=32 samples=20000 batch=64  last-byte-differs=141.34 ns  first-byte-differs=141.43 ns  t=-0.53  no difference detected
+earlyExit  len=32 samples=20000 batch=64  last-byte-differs=123.61 ns  first-byte-differs=84.96 ns  t=344.99  DIFFERENCE
+ctEquals   len=256 samples=20000 batch=64  last-byte-differs=418.26 ns  first-byte-differs=418.50 ns  t=-0.27  no difference detected
+earlyExit  len=256 samples=20000 batch=64  last-byte-differs=433.20 ns  first-byte-differs=87.56 ns  t=814.73  DIFFERENCE
+sink=0
+== dart2wasm -O2 (Node)
+ctEquals   len=32 samples=100000 batch=64  last-byte-differs=151.56 ns  first-byte-differs=151.53 ns  t=0.12  no difference detected
+earlyExit  len=32 samples=100000 batch=64  last-byte-differs=125.42 ns  first-byte-differs=15.62 ns  t=606.21  DIFFERENCE
+ctEquals   len=256 samples=100000 batch=64  last-byte-differs=828.04 ns  first-byte-differs=828.27 ns  t=-0.45  no difference detected
+earlyExit  len=256 samples=100000 batch=64  last-byte-differs=745.75 ns  first-byte-differs=12.11 ns  t=2916.26  DIFFERENCE
+sink=0
