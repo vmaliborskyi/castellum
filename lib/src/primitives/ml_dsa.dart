@@ -23,6 +23,7 @@ import '../hash/sha3.dart';
 import '../hash/sha512.dart';
 
 import '../foundation/os_random.dart';
+import '../foundation/bytes.dart';
 
 const int _q = 8380417;
 const int _n = 256;
@@ -32,14 +33,14 @@ const double _invQ = 1 / _q;
 // x - q if x >= q, for x < 2q.
 int _csub(int x) {
   final d = x - _q;
-  return d + (_q & (d >> 31));
+  return d + _q * ctIsNegative(d);
 }
 
 // x mod q for 0 <= x < q^2: floor(x/q) estimated in floating point (exact
 // inputs below 2^53), then corrected by at most one step either way.
 int _reduce(int x) {
   var r = x - (x * _invQ).floor() * _q;
-  r += _q & (r >> 31);
+  r += _q * ctIsNegative(r);
   return _csub(r);
 }
 
@@ -48,13 +49,12 @@ int _add(int a, int b) => _csub(a + b);
 int _sub(int a, int b) => _csub(a - b + _q);
 
 // Centered representative in (-(q-1)/2, (q-1)/2].
-int _center(int x) => x - (_q & (((_q - 1) ~/ 2 - x) >> 31));
+int _center(int x) => x - _q * ctIsNegative(_halfQ - x);
 
 // |x| for a centered small value.
-int _abs(int x) {
-  final m = x >> 31;
-  return (x ^ m) - m;
-}
+int _abs(int x) => x - 2 * x * ctIsNegative(x);
+
+const int _halfQ = (_q - 1) ~/ 2;
 
 const _zetas = <int>[
   1,
@@ -602,7 +602,7 @@ class MlDsa {
       }
       c[i] = c[j];
       final bit = i + tau - _n;
-      final h = (signs[bit >> 3] >> (bit & 7)) & 1;
+      final h = ((signs[bit >> 3] & 0xff) >> (bit & 7)) & 1;
       c[j] = h == 1 ? _q - 1 : 1;
     }
     return c;
@@ -616,10 +616,10 @@ class MlDsa {
       a1 = ((a1 * 1025 + (1 << 21)) >> 22) & 15;
     } else {
       a1 = (a1 * 11275 + (1 << 23)) >> 24;
-      a1 ^= ((43 - a1) >> 31) & a1;
+      a1 ^= a1 * ctIsNegative(43 - a1);
     }
     var a0 = a - a1 * 2 * gamma2;
-    a0 -= ((((_q - 1) ~/ 2) - a0) >> 31) & _q;
+    a0 -= _q * ctIsNegative(_halfQ - a0);
     return (a1, a0);
   }
 
@@ -700,8 +700,8 @@ class MlDsa {
       for (var j = 0; j < _n; j++) {
         final r = _add(t[j], s2[i][j]);
         var r0 = r & 0x1fff;
-        r0 -= 0x2000 & ((4096 - r0) >> 31); // centered mod 2^13
-        hi[j] = (r - r0) >> _d;
+        r0 -= 0x2000 * ctIsNegative(4096 - r0); // centered mod 2^13
+        hi[j] = ctShr(r - r0, _d); // r - r0 >= 0
         lo[j] = _csub(r0 + _q);
       }
       t1.add(hi);
@@ -737,7 +737,7 @@ class MlDsa {
         off += 32 * eb;
         final p = _Poly(_n);
         for (var j = 0; j < _n; j++) {
-          bad |= (2 * eta - v[j]) >> 31; // v > 2·eta: out of range
+          bad |= ctIsNegative(2 * eta - v[j]); // v > 2·eta: out of range
           p[j] = _csub(eta - v[j] + _q);
         }
         out.add(p);
@@ -804,7 +804,7 @@ class MlDsa {
         final zz = _Poly(_n);
         for (var i = 0; i < _n; i++) {
           zz[i] = _add(y[j][i], cs1[i]);
-          reject |= (gamma1 - beta - 1 - _abs(_center(zz[i]))) >> 31;
+          reject |= ctIsNegative(gamma1 - beta - 1 - _abs(_center(zz[i])));
         }
         z.add(zz);
       }
@@ -817,18 +817,18 @@ class MlDsa {
         for (var j = 0; j < _n; j++) {
           final r = _sub(w[i][j], cs2[j]);
           final (r1, r0) = _decompose(r);
-          reject |= (gamma2 - beta - 1 - _abs(r0)) >> 31;
-          reject |= (gamma2 - 1 - _abs(_center(ct0[j]))) >> 31;
+          reject |= ctIsNegative(gamma2 - beta - 1 - _abs(r0));
+          reject |= ctIsNegative(gamma2 - 1 - _abs(_center(ct0[j])));
           // MakeHint(-ct0, r + ct0) = HighBits(r + ct0) != HighBits(r)
           final v1 = _highBits(_add(r, ct0[j]));
           final diff = v1 ^ r1;
-          final hbit = ((-diff) >> 31) & 1;
+          final hbit = ctIsNegative(-diff);
           hRow[j] = hbit;
           weight += hbit;
         }
         hints.add(hRow);
       }
-      reject |= (omega - weight) >> 31;
+      reject |= ctIsNegative(omega - weight);
       if (reject != 0) continue;
       // sigEncode
       final sig = Uint8List(signatureLength)
@@ -881,8 +881,8 @@ class MlDsa {
       for (var j = 0; j < _n; j++) {
         final r = _add(t[j], s2[i][j]);
         var r0 = r & 0x1fff;
-        r0 -= 0x2000 & ((4096 - r0) >> 31);
-        hi[j] = (r - r0) >> _d;
+        r0 -= 0x2000 * ctIsNegative(4096 - r0);
+        hi[j] = ctShr(r - r0, _d); // r - r0 >= 0
         bad |= _csub(r0 + _q) ^ t0[i][j];
       }
       t1.add(hi);

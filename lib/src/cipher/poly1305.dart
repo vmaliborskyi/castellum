@@ -33,9 +33,9 @@ final class Poly1305 {
     : _n = 130 ~/ _bits,
       _base = 1 << _bits,
       _mask = (1 << _bits) - 1,
-      _r = List.filled(130 ~/ _bits, 0),
-      _r5 = List.filled(130 ~/ _bits, 0),
-      _h = List.filled(130 ~/ _bits, 0),
+      _r = _limbs(130 ~/ _bits, _bits),
+      _r5 = _limbs(130 ~/ _bits, _bits),
+      _h = _limbs(130 ~/ _bits, _bits),
       _s = Uint8List.fromList(key.sublist(16, 32)) {
     // r with the bits RFC 8439, 2.5 clears (clamping).
     final r = Uint8List.fromList(key.sublist(0, 16));
@@ -61,6 +61,10 @@ final class Poly1305 {
     return Poly1305._(wide ? 26 : 13, Uint8List.fromList(key));
   }
 
+  // floor(v / 2^bits) for 0 <= v < 2^53, the same arithmetic for every
+  // value (no `~/` or `%`: see platform.dart).
+  int _hi(int v) => shrExact(v, _bits, _base);
+
   // The 16 little-endian bytes of [b] plus [top] · 2^128, as limbs.
   void _toLimbs(Uint8List b, int top, List<int> out) {
     var acc = 0, accBits = 0, k = 0;
@@ -68,8 +72,8 @@ final class Poly1305 {
       acc += b[i] * (1 << accBits); // below 2^(bits + 8)
       accBits += 8;
       while (accBits >= _bits && k < _n) {
-        out[k++] = acc % _base;
-        acc = acc ~/ _base;
+        out[k++] = acc & _mask;
+        acc = _hi(acc);
         accBits -= _bits;
       }
     }
@@ -91,8 +95,15 @@ final class Poly1305 {
     }
   }
 
-  final List<int> _m = List.filled(10, 0);
-  final List<int> _d = List.filled(10, 0);
+  late final List<int> _m = _limbs(10, _bits);
+  late final List<int> _d = _limbs(10, _bits);
+
+  // Limb arrays. With 26-bit limbs (VM, wasm) a typed Int64List: values in
+  // a plain List<int> that do not fit a small integer are boxed, and the
+  // allocation makes the time depend on them. With 13-bit limbs (dart2js)
+  // every value stays a small integer, below 2^31.
+  static List<int> _limbs(int n, int bits) =>
+      bits == 26 ? Int64List(n) : List<int>.filled(n, 0);
 
   // h = (h + m + top·2^128) · r mod (almost) p.
   void _block(Uint8List b, int top) {
@@ -115,12 +126,12 @@ final class Poly1305 {
     var c = 0;
     for (var i = 0; i < n; i++) {
       final v = d[i] + c;
-      c = wideInt ? v >> _bits : v ~/ _base;
-      h[i] = wideInt ? v & _mask : v % _base;
+      c = _hi(v);
+      h[i] = v & _mask;
     }
     var v = h[0] + 5 * c;
-    h[0] = wideInt ? v & _mask : v % _base;
-    c = wideInt ? v >> _bits : v ~/ _base;
+    h[0] = v & _mask;
+    c = _hi(v);
     h[1] += c;
   }
 
@@ -141,18 +152,18 @@ final class Poly1305 {
       var c = 0;
       for (var i = 0; i < n; i++) {
         final v = h[i] + c;
-        h[i] = v % _base;
-        c = v ~/ _base;
+        h[i] = v & _mask;
+        c = _hi(v);
       }
       h[0] += 5 * c;
     }
     // g = h + 5 - 2^130; if g >= 0 then h >= p and h - p = g.
-    final g = List<int>.filled(n, 0);
+    final g = _limbs(n, _bits);
     var c = 5;
     for (var i = 0; i < n; i++) {
       final v = h[i] + c;
-      g[i] = v % _base;
-      c = v ~/ _base;
+      g[i] = v & _mask;
+      c = _hi(v);
     }
     // c is 1 exactly when h + 5 >= 2^130.
     final mask = -c; // 0 or -1
@@ -167,10 +178,10 @@ final class Poly1305 {
         acc += h[k++] * (1 << accBits);
         accBits += _bits;
       }
-      final v = acc % 256 + _s[i] + carry;
-      out[i] = v % 256;
-      carry = v ~/ 256;
-      acc = acc ~/ 256;
+      final v = (acc & 0xff) + _s[i] + carry;
+      out[i] = v & 0xff;
+      carry = ctShr(v, 8); // v < 2^10
+      acc = shrExact(acc, 8, 256);
       accBits -= 8;
     }
     for (final x in [_r, _r5, _h, g, _m, _d]) {

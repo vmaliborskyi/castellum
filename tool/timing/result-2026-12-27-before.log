@@ -1,0 +1,193 @@
+######## round 1
+Dart: Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on "linux_x64"
+Node: v26.15.1
+CPU:  Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz
+== VM (JIT)
+ctEquals 32 B                    n=94999 batch=64  class0=52.79 ns  class1=52.82 ns  t=-6.50  DIFFERENCE
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=62.86 ns  class1=62.87 ns  t=-2.24  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=59.95 ns  class1=8.38 ns  t=4098.70  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=433.03 ns  class1=432.78 ns  t=0.32  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=409.75 ns  class1=409.26 ns  t=0.96  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=368.33 ns  class1=8.63 ns  t=6102.15  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=2.84 µs  class1=2.84 µs  t=-0.57  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=7.533 ms  class1=7.787 ms  t=-3.40  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=335.15 ns  class1=335.20 ns  t=-0.08  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=52.15 ns  class1=12.21 ns  t=502.98  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=9.981 ms  class1=9.845 ms  t=0.91  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=17.783 ms  class1=17.647 ms  t=1.04  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=7.11 µs  class1=1.982 ms  t=-116.73  DIFFERENCE
+sink=1
+== AOT
+ctEquals 32 B                    n=94999 batch=64  class0=55.36 ns  class1=55.39 ns  t=-0.82  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=47.71 ns  class1=47.75 ns  t=-1.98  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=39.03 ns  class1=6.61 ns  t=3484.06  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=287.08 ns  class1=287.25 ns  t=-1.62  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=293.35 ns  class1=293.14 ns  t=1.01  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=280.55 ns  class1=6.59 ns  t=1391.53  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=3.75 µs  class1=3.74 µs  t=1.27  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=7.770 ms  class1=7.782 ms  t=-1.70  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=339.18 ns  class1=339.17 ns  t=0.26  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=42.19 ns  class1=9.92 ns  t=19995.26  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=8.246 ms  class1=8.246 ms  t=-0.01  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=8.411 ms  class1=8.402 ms  t=0.56  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=856.34 ns  class1=1.341 ms  t=-893.38  DIFFERENCE
+sink=1
+== dart2js -O2 (Node)
+ctEquals 32 B                    n=94999 batch=64  class0=54.83 ns  class1=54.86 ns  t=-1.75  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=56.83 ns  class1=56.86 ns  t=-1.98  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=48.37 ns  class1=8.87 ns  t=2026.58  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=398.96 ns  class1=398.64 ns  t=1.08  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=375.36 ns  class1=375.89 ns  t=-1.81  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=376.59 ns  class1=8.00 ns  t=1038.78  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=4.02 µs  class1=4.03 µs  t=-1.03  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=24.013 ms  class1=24.054 ms  t=-0.34  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=375.88 ns  class1=385.50 ns  t=-16.68  DIFFERENCE
+control: early-exit is-zero      n=94999 batch=16  class0=47.95 ns  class1=25.19 ns  t=6364.13  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=30.258 ms  class1=30.389 ms  t=-0.40  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=71.423 ms  class1=71.435 ms  t=-0.01  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=5.73 µs  class1=180.049 ms  t=-371.89  DIFFERENCE
+sink=1
+== dart2wasm -O2 (Node)
+ctEquals 32 B                    n=94999 batch=64  class0=57.46 ns  class1=57.52 ns  t=-0.66  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=41.80 ns  class1=41.82 ns  t=-0.83  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=55.38 ns  class1=16.86 ns  t=1298.36  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=318.32 ns  class1=317.96 ns  t=1.06  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=396.21 ns  class1=394.11 ns  t=2.58  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=406.45 ns  class1=8.43 ns  t=657.64  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=3.62 µs  class1=3.62 µs  t=-0.48  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=10.714 ms  class1=10.578 ms  t=1.22  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=712.33 ns  class1=712.44 ns  t=-0.08  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=223.26 ns  class1=30.09 ns  t=950.82  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=11.085 ms  class1=10.833 ms  t=2.24  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=7.337 ms  class1=7.057 ms  t=2.05  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=11.73 µs  class1=26.006 ms  t=-99.99  DIFFERENCE
+sink=1
+######## round 2
+Dart: Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on "linux_x64"
+Node: v26.15.1
+CPU:  Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz
+== VM (JIT)
+ctEquals 32 B                    n=94999 batch=64  class0=66.60 ns  class1=66.75 ns  t=-2.21  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=61.74 ns  class1=61.57 ns  t=1.41  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=68.86 ns  class1=8.40 ns  t=22015.94  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=417.27 ns  class1=416.86 ns  t=0.71  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=461.64 ns  class1=461.86 ns  t=-0.28  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=405.04 ns  class1=9.00 ns  t=1340.91  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=3.30 µs  class1=3.33 µs  t=-1.74  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=8.055 ms  class1=8.000 ms  t=0.59  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=232.28 ns  class1=232.16 ns  t=2.86  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=42.30 ns  class1=10.05 ns  t=7241.29  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=7.505 ms  class1=7.510 ms  t=-0.61  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=10.162 ms  class1=10.112 ms  t=1.93  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=2.87 µs  class1=1.283 ms  t=-582.27  DIFFERENCE
+sink=1
+== AOT
+ctEquals 32 B                    n=94999 batch=64  class0=56.84 ns  class1=56.85 ns  t=-0.26  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=49.05 ns  class1=49.08 ns  t=-2.66  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=40.71 ns  class1=6.90 ns  t=10428.80  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=293.95 ns  class1=294.01 ns  t=-0.25  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=290.89 ns  class1=291.25 ns  t=-1.87  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=286.43 ns  class1=6.89 ns  t=3327.31  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=4.51 µs  class1=4.51 µs  t=-0.17  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=8.411 ms  class1=8.332 ms  t=0.96  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=476.21 ns  class1=476.82 ns  t=-0.73  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=42.27 ns  class1=9.96 ns  t=34274.24  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=8.421 ms  class1=8.416 ms  t=0.11  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=8.533 ms  class1=8.501 ms  t=0.39  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=1.39 µs  class1=1.763 ms  t=-66.35  DIFFERENCE
+sink=1
+== dart2js -O2 (Node)
+ctEquals 32 B                    n=94999 batch=64  class0=76.59 ns  class1=76.58 ns  t=0.10  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=98.18 ns  class1=98.23 ns  t=-0.36  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=54.14 ns  class1=9.61 ns  t=673.63  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=448.09 ns  class1=448.58 ns  t=-0.62  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=399.04 ns  class1=399.68 ns  t=-1.75  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=372.47 ns  class1=8.40 ns  t=918.99  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=4.05 µs  class1=4.04 µs  t=1.16  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=22.863 ms  class1=22.835 ms  t=1.57  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=338.60 ns  class1=346.18 ns  t=-76.24  DIFFERENCE
+control: early-exit is-zero      n=94999 batch=16  class0=46.41 ns  class1=23.53 ns  t=2340.67  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=25.921 ms  class1=25.579 ms  t=4.67  DIFFERENCE
+powSecret 1024-bit               n=569 batch=1  class0=59.794 ms  class1=59.889 ms  t=-0.93  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=5.61 µs  class1=178.092 ms  t=-462.74  DIFFERENCE
+sink=1
+== dart2wasm -O2 (Node)
+ctEquals 32 B                    n=94999 batch=64  class0=61.45 ns  class1=61.45 ns  t=-0.04  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=41.13 ns  class1=41.17 ns  t=-4.94  DIFFERENCE
+control: early exit 32 B         n=94999 batch=64  class0=59.01 ns  class1=18.02 ns  t=1198.21  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=301.29 ns  class1=301.51 ns  t=-1.75  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=306.59 ns  class1=306.58 ns  t=0.07  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=327.73 ns  class1=7.12 ns  t=2557.59  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=2.81 µs  class1=2.81 µs  t=0.36  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=9.574 ms  class1=9.565 ms  t=0.63  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=524.76 ns  class1=524.86 ns  t=-0.46  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=209.68 ns  class1=28.09 ns  t=1230.48  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=11.397 ms  class1=11.686 ms  t=-1.98  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=7.307 ms  class1=7.427 ms  t=-0.76  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=11.42 µs  class1=25.426 ms  t=-99.07  DIFFERENCE
+sink=1
+######## round 3
+Dart: Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on "linux_x64"
+Node: v26.15.1
+CPU:  Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz
+== VM (JIT)
+ctEquals 32 B                    n=94999 batch=64  class0=98.31 ns  class1=98.29 ns  t=0.17  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=102.63 ns  class1=102.68 ns  t=-0.53  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=92.07 ns  class1=14.82 ns  t=911.85  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=648.71 ns  class1=648.40 ns  t=0.44  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=649.95 ns  class1=649.81 ns  t=0.21  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=637.73 ns  class1=14.46 ns  t=1171.29  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=5.06 µs  class1=5.05 µs  t=1.49  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=12.426 ms  class1=12.366 ms  t=1.04  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=402.62 ns  class1=403.87 ns  t=-2.71  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=79.06 ns  class1=19.82 ns  t=1379.33  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=13.116 ms  class1=13.024 ms  t=1.54  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=11.262 ms  class1=10.802 ms  t=2.06  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=2.98 µs  class1=1.283 ms  t=-585.43  DIFFERENCE
+sink=1
+== AOT
+ctEquals 32 B                    n=94999 batch=64  class0=66.00 ns  class1=66.05 ns  t=-0.40  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=56.65 ns  class1=56.48 ns  t=1.82  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=41.04 ns  class1=6.99 ns  t=41523.39  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=288.11 ns  class1=288.06 ns  t=0.70  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=292.81 ns  class1=292.69 ns  t=0.86  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=281.73 ns  class1=6.76 ns  t=1919.71  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=3.75 µs  class1=3.75 µs  t=0.81  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=7.827 ms  class1=7.795 ms  t=3.14  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=339.05 ns  class1=338.86 ns  t=5.17  DIFFERENCE
+control: early-exit is-zero      n=94999 batch=16  class0=41.67 ns  class1=9.84 ns  t=5481.06  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=8.221 ms  class1=8.227 ms  t=-0.81  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=8.302 ms  class1=8.268 ms  t=2.88  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=796.94 ns  class1=1.353 ms  t=-681.43  DIFFERENCE
+sink=1
+== dart2js -O2 (Node)
+ctEquals 32 B                    n=94999 batch=64  class0=58.98 ns  class1=59.02 ns  t=-0.69  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=54.80 ns  class1=54.83 ns  t=-1.57  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=47.76 ns  class1=8.48 ns  t=2229.09  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=396.36 ns  class1=396.24 ns  t=0.49  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=374.40 ns  class1=374.24 ns  t=0.74  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=358.09 ns  class1=7.77 ns  t=1808.06  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=4.15 µs  class1=4.14 µs  t=1.51  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=23.017 ms  class1=22.913 ms  t=3.74  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=345.31 ns  class1=354.40 ns  t=-29.07  DIFFERENCE
+control: early-exit is-zero      n=94999 batch=16  class0=48.12 ns  class1=24.85 ns  t=6001.52  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=25.815 ms  class1=25.782 ms  t=0.56  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=60.512 ms  class1=60.319 ms  t=2.82  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=5.48 µs  class1=178.824 ms  t=-776.04  DIFFERENCE
+sink=1
+== dart2wasm -O2 (Node)
+ctEquals 32 B                    n=94999 batch=64  class0=61.20 ns  class1=61.25 ns  t=-1.25  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=41.69 ns  class1=41.75 ns  t=-15.89  DIFFERENCE
+control: early exit 32 B         n=94999 batch=64  class0=60.68 ns  class1=18.26 ns  t=1359.69  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=301.89 ns  class1=302.10 ns  t=-0.90  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=313.02 ns  class1=313.27 ns  t=-0.67  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=319.30 ns  class1=6.81 ns  t=2480.12  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=2.79 µs  class1=2.79 µs  t=-2.39  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=9.740 ms  class1=9.722 ms  t=0.98  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=533.91 ns  class1=534.36 ns  t=-1.24  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=209.01 ns  class1=27.95 ns  t=1119.99  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=10.073 ms  class1=10.080 ms  t=-0.59  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=6.350 ms  class1=6.356 ms  t=-0.58  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=10.26 µs  class1=23.441 ms  t=-602.82  DIFFERENCE
+sink=1
+ALLDONE

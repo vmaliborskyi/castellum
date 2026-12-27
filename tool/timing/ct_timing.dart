@@ -17,6 +17,12 @@
 /// * AES-128 block encryption (fixed key): fixed all-zero plaintext vs
 ///   random plaintexts.
 /// * P-256 scalar multiplication (publicKey = d·G): fixed d = 1 vs random d.
+/// * P-256 private-key check (1 <= d < n, also run on every nonce): d with
+///   31 leading zero bytes vs random d. Control: an "is zero" check that
+///   stops at the first non-zero byte (the class of RUSTSEC-2026-0625).
+/// * ECDSA P-256 signing with a given nonce (the nonce path: range check,
+///   k·G, k^-1): k with 16 leading zero bytes vs random k — leading zeros of
+///   the nonce are what lattice attacks (Minerva, TPM-Fail) feed on.
 /// * Modular exponentiation with a secret exponent, 1024-bit modulus (the
 ///   size of each CRT half of RSA-2048): fixed exponent 1 (padded to the
 ///   full length) vs random exponents. Control: BigInt.modPow.
@@ -35,9 +41,14 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:castellum/src/cipher/aes.dart';
+import 'package:castellum/src/cipher/poly1305.dart';
 import 'package:castellum/src/ec/curve.dart';
+import 'package:castellum/src/ec/ecdsa.dart';
 import 'package:castellum/src/foundation/bytes.dart';
+import 'package:castellum/src/hash/sha256.dart';
+import 'package:castellum/src/hash/sha512.dart';
 import 'package:castellum/src/math/ct_mod.dart';
+import 'package:castellum/src/primitives/ml_kem.dart';
 
 import 'clock_io.dart' if (dart.library.js_interop) 'clock_js.dart';
 
@@ -47,6 +58,14 @@ bool earlyExit(List<int> a, List<int> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
     if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Control: a zero check that stops at the first non-zero byte.
+bool earlyZero(List<int> a) {
+  for (final v in a) {
+    if (v != 0) return false;
   }
   return true;
 }
@@ -222,6 +241,49 @@ void main(List<String> args) {
     warmup: 50,
   );
 
+  // P-256 private-key / nonce range check: leading zero bytes vs random.
+  final lead = Uint8List(32)..[31] = 1;
+  final dk = Uint8List(32);
+  void putD(Object x) => dk.setAll(0, x as List<int>);
+  measure(
+    'P-256 checkPrivateKey',
+    putD,
+    () => sink += c.checkPrivateKey(dk)[31],
+    lead,
+    ds,
+    n(100000),
+    16,
+    warmup: 20000,
+  );
+  measure(
+    'control: early-exit is-zero',
+    putD,
+    () => sink += earlyZero(dk) ? 1 : 0,
+    lead,
+    ds,
+    n(100000),
+    16,
+    warmup: 20000,
+  );
+
+  // ECDSA P-256 signing with a given nonce: 16 leading zero bytes vs random.
+  final ecdsa = Ecdsa(c, Sha256.sha256);
+  final key = ds[0] as List<int>;
+  final digest = randomBytes(32);
+  final kLead = Uint8List(32)..setRange(16, 32, randomBytes(16));
+  kLead[16] |= 1;
+  final kk = Uint8List(32);
+  measure(
+    'ECDSA P-256 sign, nonce',
+    (x) => kk.setAll(0, x as List<int>),
+    () => sink += ecdsa.signDigestWithNonceForTest(key, digest, kk)[0],
+    kLead,
+    ds.sublist(1),
+    n(1500),
+    1,
+    warmup: 50,
+  );
+
   // Secret-exponent modular exponentiation, 1024-bit odd modulus.
   final mBytes = randomBytes(128)
     ..[0] |= 0x80
@@ -266,6 +328,57 @@ void main(List<String> args) {
     n(600),
     1,
     warmup: 20,
+  );
+
+  // SHA-512, one 128-byte block: all zeros vs random. Its 64-bit additions
+  // on 32-bit halves are where dart2js once branched on the values.
+  final blk = Uint8List(128);
+  measure(
+    'SHA-512 128 B',
+    (x) => blk.setAll(0, x as List<int>),
+    () => sink += (Sha512.sha512.start()..add(blk)).close()[0],
+    Uint8List(128),
+    [for (var i = 0; i < 64; i++) randomBytes(128)],
+    n(20000),
+    4,
+    warmup: 2000,
+  );
+
+  // Poly1305 over 64 bytes: key with r = 0 (all limbs zero) vs random key.
+  final msg = randomBytes(64);
+  final pk = Uint8List(32);
+  measure(
+    'Poly1305 64 B, key',
+    (x) => pk.setAll(0, x as List<int>),
+    () => sink += (Poly1305(pk)..add(msg)).close()[0],
+    Uint8List(32)..setRange(16, 32, randomBytes(16)),
+    [for (var i = 0; i < 64; i++) randomBytes(32)],
+    n(20000),
+    4,
+    warmup: 2000,
+  );
+
+  // ML-KEM-768 decapsulation: the valid ciphertext vs ciphertexts with one
+  // byte changed (the implicit-rejection comparison of FIPS 203).
+  final kem = MlKem.mlKem768;
+  final (ek, dkKem) = kem.keyPairFromSeed(randomBytes(MlKem.seedLength));
+  final (ctValid, _) = kem.encapsulateDeterministic(ek, randomBytes(32));
+  final rnd = Random(3);
+  final ctBad = <Object>[
+    for (var i = 0; i < 64; i++)
+      Uint8List.fromList(ctValid)
+        ..[rnd.nextInt(ctValid.length)] ^= 1 + rnd.nextInt(255),
+  ];
+  final ct = Uint8List(ctValid.length);
+  measure(
+    'ML-KEM-768 decapsulate',
+    (x) => ct.setAll(0, x as List<int>),
+    () => sink += kem.decapsulate(dkKem, ct)[0],
+    ctValid,
+    ctBad,
+    n(1500),
+    1,
+    warmup: 50,
   );
   print('sink=${sink & 1}');
 }

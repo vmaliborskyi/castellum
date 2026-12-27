@@ -272,7 +272,7 @@ final class EcCurve {
   static int _lessThan(List<int> a, List<int> b) {
     var borrow = 0;
     for (var i = a.length - 1; i >= 0; i--) {
-      borrow = ((a[i] - b[i] - borrow) >> 8) & 1;
+      borrow = ctIsNegative(a[i] - b[i] - borrow);
     }
     return borrow;
   }
@@ -376,9 +376,10 @@ final class EcCurve {
   Int32List _randomNonZeroField() {
     while (true) {
       final b = osRandomBytes(fieldLength + 8);
-      final v = bigIntFromBytes(b) % p;
+      // Reduced without BigInt (whose time depends on the value).
+      final v = field.fromBytesBEWide(b);
       zeroize(b);
-      if (v != BigInt.zero) return field.fromBigInt(v);
+      if (field.isZero(v) == 0) return v;
     }
   }
 

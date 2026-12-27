@@ -1,0 +1,143 @@
+# Hits of tool/ct_audit/scan_js.py that are safe, with the reason.
+# Tab-separated: kind, file, source line (trimmed), reason.
+# A changed line drops out of this list and must be judged again.
+
+shr-sign	lib/src/cipher/chacha20.dart	final blocks = (data.length + 63) >> 6;	public: message length
+shr-sign	lib/src/ec/curve.dart	fieldLength = (BigInt.parse(p, radix: 16).bitLength + 7) >> 3,	public: curve parameters
+shr-sign	lib/src/ec/curve.dart	scalarLength = (BigInt.parse(n, radix: 16).bitLength + 7) >> 3,	public: curve parameters
+shr-sign	lib/src/ec/ecdsa.dart	final whole = shift >> 3, part = shift & 7;	public: bit-shift amount
+shr-sign	lib/src/foundation/big_int.dart	final n = x == BigInt.zero ? 1 : (x.bitLength + 7) >> 3;	BigInt boundary: length of a value given as BigInt
+shr-sign	lib/src/kdf/argon2.dart	..[1] = (v >> 8) & 0xff	public: _le32 of parameters and lengths
+shr-sign	lib/src/kdf/argon2.dart	..[2] = (v >> 16) & 0xff	public: _le32 of parameters and lengths
+shr-sign	lib/src/kdf/argon2.dart	..[3] = (v >> 24) & 0xff;	public: _le32 of parameters and lengths
+shr-sign	lib/src/keys/der.dart	var x = v >> 7;	public: OID arcs
+shr-sign	lib/src/primitives/aes_gcm.dart	final blocks = (n + 15) >> 4;	public: message length
+shr-sign	lib/src/primitives/aes_gcm_siv.dart	final blocks = (n + 15) >> 4;	public: message length
+shr-sign	lib/src/primitives/hpke.dart	x >>= 8;	public: I2OSP of a public integer
+shr-sign	lib/src/primitives/ml_dsa.dart	final h = ((signs[bit >> 3] & 0xff) >> (bit & 7)) & 1;	public: index; the challenge c is part of the signature
+shr-sign	lib/src/primitives/ml_kem.dart	int _decompress(int y, int d) => (_q * y + (1 << (d - 1))) >> d;	always positive (q·y + 2^(d-1) > 0): one path for every value
+shr-sign	lib/src/primitives/xdh.dart	final kt = ((k[t >> 3] & 0xff) >> (t & 7)) & 1;	public: bit index
+shr-sign	lib/src/rsa/rsa.dart	int get length => (n.bitLength + 7) >> 3;	public: modulus/prime byte length
+shr-sign	lib/src/rsa/rsa.dart	if (x.length != length) return null;	public: input length
+shr-sign	lib/src/rsa/rsa.dart	late final int _lp = (p.bitLength + 7) >> 3, _lq = (q.bitLength + 7) >> 3;	public: modulus/prime byte length
+shr-sign	lib/src/rsa/rsa.dart	final len = (w.bitLength + 7) >> 3;	public: modulus/prime byte length
+shr-sign	lib/src/rsa/schemes.dart	final emLen = (emBits + 7) >> 3;	public: encoded message length
+shr-sign	lib/src/rsa/schemes.dart	final emLen = (emBits + 7) >> 3;	public: encoded message length
+shr-sign	lib/src/safe/keyset.dart	(v >> 16) & 0xff,	public: encoding of key ids and lengths
+shr-sign	lib/src/safe/keyset.dart	(v >> 8) & 0xff,	public: encoding of key ids and lengths
+shr-sign	lib/src/safe/recipes.dart	(v >> 16) & 0xff,	public: encoding of lengths
+shr-sign	lib/src/safe/recipes.dart	(v >> 8) & 0xff,	public: encoding of lengths
+mod	lib/src/cipher/aead.dart	p.add(Uint8List.sublistView(pad, 0, (16 - aad.length % 16) % 16));	public: message/AAD length
+mod	lib/src/cipher/aead.dart	p.add(Uint8List.sublistView(pad, 0, (16 - ct.length % 16) % 16));	public: message/AAD length
+mod	lib/src/cipher/aead.dart	store32LE(lens, 0, aad.length % 0x100000000);	public: message/AAD length
+mod	lib/src/cipher/aead.dart	store32LE(lens, 8, ct.length % 0x100000000);	public: message/AAD length
+mod	lib/src/cipher/aes.dart	if (i % nk == 0) {	public: key-schedule word index
+mod	lib/src/cipher/cbc.dart	if (ciphertext.isEmpty || ciphertext.length % 16 != 0) {	public: ciphertext length
+mod	lib/src/ec/curve.dart	_b3 = c.field.fromBigInt(c.b * BigInt.from(3) % c.p),	public: curve constant
+mod	lib/src/ec/curve.dart	final a = bigIntToBytes(u1 % n, scalarLength);	public: signature verification
+mod	lib/src/ec/curve.dart	final b = bigIntToBytes(u2 % n, scalarLength);	public: signature verification
+mod	lib/src/ec/curve.dart	final lhs = y * y % p;	public: decoding a public point
+mod	lib/src/ec/curve.dart	final rhs = (x * x * x - BigInt.from(3) * x + b) % p;	public: decoding a public point
+mod	lib/src/ec/curve.dart	final rhs = (x * x * x - BigInt.from(3) * x + b) % p;	public: decoding a public point
+mod	lib/src/ec/curve.dart	if (r * r % p != rhs) throw const EcException('point not on the curve');	public: decoding a public point
+mod	lib/src/ec/curve.dart	if (r.isOdd != (e[0] == 3)) r = (p - r) % p;	public: decoding a public point
+mod	lib/src/ec/ecdsa.dart	final u1 = e * w % c.n, u2 = r * w % c.n;	public: signature verification
+mod	lib/src/ec/ecdsa.dart	return pt.$1 % c.n == r;	public: signature verification
+mod	lib/src/ec/ecdsa.dart	if (hlen > qlen) v = v >> (hlen - qlen);	public: bits2octets of the message digest
+mod	lib/src/hash/keccak.dart	(i ~/ 5) + 5 * ((2 * (i % 5) + 3 * (i ~/ 5)) % 5),	public: constant table
+mod	lib/src/hash/sha1.dart	final hi = _total ~/ 0x20000000, lo = (_total % 0x20000000) * 8;	public: message length
+mod	lib/src/hash/sha256.dart	final lo = (_total % 0x20000000) * 8;	public: message length
+mod	lib/src/hash/sha3.dart	out.insert(0, x % 256);	public: encoding of lengths (left/right_encode, bytepad)
+mod	lib/src/hash/sha512.dart	final lo = (_total % 0x20000000) * 8;	public: message length
+mod	lib/src/kdf/argon2.dart	if (i % 128 == 0 || i == start) mem.nextAddresses(i);	public: block index
+mod	lib/src/kdf/argon2.dart	final refLane = pass == 0 && slice == 0 ? l : j2 % lanes;	by design: Argon2 data-dependent addressing (RFC 9106, Argon2d / second half of Argon2id)
+mod	lib/src/kdf/argon2.dart	final ref = refLane * laneLength + (startPos + z) % laneLength;	by design: Argon2 data-dependent addressing (RFC 9106, Argon2d / second half of Argon2id)
+mod	lib/src/kdf/blake2b.dart	final s = 16 * (r % 10);	public: round number
+mod	lib/src/kdf/blake2b.dart	final s = 16 * (r % 10);	public: round number
+mod	lib/src/math/ct_mod.dart	final mInv = (b - modulus.modInverse(b)).toInt() % _base;	public: Montgomery constant of the modulus
+mod	lib/src/math/ct_mod.dart	final r2 = _toLimbs((r * r) % modulus, limbs);	public: Montgomery constant of the modulus
+mod	lib/src/math/ct_mod.dart	final one = _toLimbs(r % modulus, limbs);	public: Montgomery constant of the modulus
+mod	lib/src/math/ct_mod.dart	mul(r, _toLimbs(x % modulus, limbs), _r2);	BigInt boundary: fromBigInt (value given as BigInt)
+mod	lib/src/primitives/aes_gcm.dart	..setUint32(12, (nonce.length * 8) % 0x100000000);	public: message/AAD/nonce length
+mod	lib/src/primitives/aes_gcm.dart	..setUint32(4, (aad.length * 8) % 0x100000000)	public: message/AAD/nonce length
+mod	lib/src/primitives/aes_gcm.dart	..setUint32(12, (c.length * 8) % 0x100000000);	public: message/AAD/nonce length
+mod	lib/src/primitives/eddsa.dart	d = f.fromBigInt(dValue % p);	public: curve constants
+mod	lib/src/primitives/eddsa.dart	final d = (-BigInt.from(121665) * BigInt.from(121666).modInverse(p)) % p;	public: curve constants
+mod	lib/src/rsa/rsa.dart	if (d <= one || d >= n || (e * d) % lambda != one) {	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+mod	lib/src/rsa/rsa.dart	if (dp != d % p1 || dq != d % q1) {	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+mod	lib/src/rsa/rsa.dart	if (qinv <= BigInt.zero || qinv >= p || (qinv * q) % p != one) {	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+mod	lib/src/rsa/rsa.dart	dp: d % p1,	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+mod	lib/src/rsa/rsa.dart	dq: d % q1,	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+mod	lib/src/rsa/rsa.dart	if ((c % BigInt.from(s)) == BigInt.zero) return false;	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+tdiv	lib/src/cipher/aead.dart	store32LE(lens, 4, aad.length ~/ 0x100000000);	public: message/AAD length
+tdiv	lib/src/cipher/poly1305.dart	: _n = 130 ~/ _bits,	public: constant limb count
+tdiv	lib/src/core/dart_provider.dart	final r = (parameters.memoryKiB * 1024) ~/ (128 * n);	public: KDF parameters
+tdiv	lib/src/core/hpke.dart	x = x ~/ 256;	public: I2OSP of a public integer
+tdiv	lib/src/hash/keccak.dart	(i ~/ 5) + 5 * ((2 * (i % 5) + 3 * (i ~/ 5)) % 5),	public: constant table
+tdiv	lib/src/hash/keccak.dart	for (var i = 0; i < rate ~/ 8; i++) {	public: rate
+tdiv	lib/src/hash/keccak.dart	for (var i = 0; i < rate ~/ 8; i++) {	public: rate
+tdiv	lib/src/hash/sha3.dart	final n = (z.length + w - 1) ~/ w * w;	public: encoding of lengths (left/right_encode, bytepad)
+tdiv	lib/src/hash/sha3.dart	x ~/= 256;	public: encoding of lengths (left/right_encode, bytepad)
+tdiv	lib/src/kdf/argon2.dart	final segment = memoryKiB ~/ (_syncPoints * lanes);	public: parameters
+tdiv	lib/src/kdf/argon2.dart	final r = (t + 31) ~/ 32 - 2;	public: output length
+tdiv	lib/src/math/ct_mod.dart	final limbs = (modulus.bitLength + 1 + _bits - 1) ~/ _bits;	public: modulus
+tdiv	lib/src/math/ct_mod.dart	final limb = bit ~/ _bits;	public: bit position
+tdiv	lib/src/math/ct_mod.dart	final limb = bit ~/ _bits;	public: bit position
+tdiv	lib/src/primitives/aes_gcm.dart	..setUint32(8, (nonce.length * 8) ~/ 0x100000000)	public: message/AAD/nonce length
+tdiv	lib/src/primitives/aes_gcm.dart	..setUint32(0, (aad.length * 8) ~/ 0x100000000)	public: message/AAD/nonce length
+tdiv	lib/src/primitives/aes_gcm.dart	..setUint32(8, (c.length * 8) ~/ 0x100000000)	public: message/AAD/nonce length
+tdiv	lib/src/primitives/aes_gcm_siv.dart	bd.setUint32(off + 4, bits ~/ 0x100000000, Endian.little);	public: message length in bits
+tdiv	lib/src/primitives/eddsa.dart	final byte = w ~/ 2 < k.length ? k[w ~/ 2] : 0;	public: window index
+tdiv	lib/src/primitives/ml_dsa.dart	int get _w1Bits => _bitlen((_q - 1) ~/ (2 * gamma2) - 1);	public: parameter / UseHint in verification
+tdiv	lib/src/primitives/ml_dsa.dart	final m = (_q - 1) ~/ (2 * gamma2);	public: parameter / UseHint in verification
+tdiv	lib/src/rsa/rsa.dart	final lambda = p1 * q1 ~/ p1.gcd(q1);	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+tdiv	lib/src/rsa/rsa.dart	final lambda = p1 * q1 ~/ p1.gcd(q1);	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+tdiv	lib/src/rsa/rsa.dart	final bytes = half ~/ 8;	public: key size
+tdiv	lib/src/safe/kdf.dart	base64.decode(s.padRight((s.length + 3) ~/ 4 * 4, '='));	public: base64 text length
+tdiv	lib/src/safe/keyset.dart	(v ~/ 0x1000000) & 0xff,	public: encoding of key ids and lengths
+tdiv	lib/src/safe/recipes.dart	(v ~/ 0x1000000) & 0xff,	public: encoding of lengths
+floor/toInt	lib/src/foundation/platform.dart	int hi32(int x) => wideInt ? x >> 32 : (x / 4294967296).floor();	by design: Math.floor of a quotient below 2^31 takes one path
+floor/toInt	lib/src/foundation/platform.dart	wideInt ? x >> bits : (x / base).floor();	by design: Math.floor of a quotient below 2^31 takes one path
+floor/toInt	lib/src/hash/sha512.dart	final t1h = lo32(hh + s1h + chh + _k[2 * t] + w[2 * t] + hi32(t1l));	by design: hi32 (platform.dart), quotient below 2^31
+floor/toInt	lib/src/kdf/blake2b.dart	v[24] ^= hi32(t); // v[12] high (t < 2^53)	by design: hi32 (platform.dart), quotient below 2^31
+floor/toInt	lib/src/kdf/blake2b.dart	ah = lo32(ah + bh + w[2 * x] + hi32(lo));	by design: hi32 (platform.dart), quotient below 2^31
+floor/toInt	lib/src/kdf/blake2b.dart	ah = lo32(ah + bh + w[2 * y] + hi32(lo));	by design: hi32 (platform.dart), quotient below 2^31
+floor/toInt	lib/src/keys/der.dart	return v.toInt();	BigInt boundary: DER INTEGER encoding/decoding (key import/export)
+floor/toInt	lib/src/keys/der.dart	bytes.insert(0, (x & BigInt.from(0xff)).toInt());	BigInt boundary: DER INTEGER encoding/decoding (key import/export)
+floor/toInt	lib/src/math/ct_mod.dart	final mInv = (b - modulus.modInverse(b)).toInt() % _base;	public: Montgomery constant of the modulus
+floor/toInt	lib/src/math/ct_mod.dart	r[i] = (x & mask).toInt();	BigInt boundary: fromBigInt
+floor/toInt	lib/src/primitives/kem.dart	out[i] = (x & BigInt.from(0xff)).toInt();	public: group order as bytes
+floor/toInt	lib/src/primitives/ml_dsa.dart	var r = x - (x * _invQ).floor() * _q;	by design: Math.floor of a quotient below 2^31 takes one path
+floor/toInt	lib/src/primitives/ml_kem.dart	int _shr26(int x) => _wide ? x >> 26 : (x * (1 / 67108864)).floor();	by design: Math.floor of a quotient below 2^31 takes one path
+floor/toInt	lib/src/primitives/ml_kem.dart	int _shr32(int x) => _wide ? x >> 32 : (x * (1 / 4294967296)).floor();	by design: Math.floor of a quotient below 2^31 takes one path
+bigint	lib/src/ec/curve.dart	_b3 = c.field.fromBigInt(c.b * BigInt.from(3) % c.p),	public: curve constant
+bigint	lib/src/ec/curve.dart	final rhs = (x * x * x - BigInt.from(3) * x + b) % p;	public: decoding a public point
+bigint	lib/src/ec/curve.dart	final rhs = (x * x * x - BigInt.from(3) * x + b) % p;	public: decoding a public point
+bigint	lib/src/ec/curve.dart	var r = rhs.modPow((p + BigInt.one) >> 2, p);	public: decoding a public point (square root)
+bigint	lib/src/ec/ecdsa.dart	final w = s.modInverse(c.n);	public: signature verification
+bigint	lib/src/keys/der.dart	v = (v << 8) | BigInt.from(x);	BigInt boundary: DER INTEGER encoding/decoding (key import/export)
+bigint	lib/src/keys/der.dart	if (v.isNegative || v > BigInt.from(max)) _bad('INTEGER out of range');	BigInt boundary: DER INTEGER encoding/decoding (key import/export)
+bigint	lib/src/keys/der.dart	bytes.insert(0, (x & BigInt.from(0xff)).toInt());	BigInt boundary: DER INTEGER encoding/decoding (key import/export)
+bigint	lib/src/keys/der.dart	static Uint8List smallInteger(int v) => integer(BigInt.from(v));	BigInt boundary: DER INTEGER encoding/decoding (key import/export)
+bigint	lib/src/math/ct_mod.dart	final b = BigInt.from(_base);	public: constant
+bigint	lib/src/math/ct_mod.dart	final mInv = (b - modulus.modInverse(b)).toInt() % _base;	public: Montgomery constant of the modulus
+bigint	lib/src/math/ct_mod.dart	x = (x << _bits) + BigInt.from(r[i]);	BigInt boundary: toBigInt (value returned as BigInt)
+bigint	lib/src/math/ct_mod.dart	final mask = BigInt.from(_base - 1);	public: constant
+bigint	lib/src/primitives/eddsa.dart	BigInt.two.modPow((p - BigInt.one) >> 2, p),	public: curve constants
+bigint	lib/src/primitives/eddsa.dart	sf.fromBigInt(BigInt.two.modPow(BigInt.from(8 * chunk * i), order)),	public: curve constants
+bigint	lib/src/primitives/eddsa.dart	yv = (yv << 8) | BigInt.from(yb[i]);	public: decoding a public point
+bigint	lib/src/primitives/eddsa.dart	f.pow(t, t, (p - BigInt.from(5)) >> 3);	public: curve constants
+bigint	lib/src/primitives/eddsa.dart	f.pow(t, t, (p - BigInt.from(3)) >> 2);	public: curve constants
+bigint	lib/src/primitives/eddsa.dart	v = (v << 8) | BigInt.from(s[i]);	public: range check of S from a signature
+bigint	lib/src/primitives/eddsa.dart	final p = (BigInt.one << 255) - BigInt.from(19);	public: curve constants
+bigint	lib/src/primitives/eddsa.dart	final d = (-BigInt.from(121665) * BigInt.from(121666).modInverse(p)) % p;	public: curve constants
+bigint	lib/src/primitives/eddsa.dart	dValue: -BigInt.from(39081),	public: curve constants
+bigint	lib/src/primitives/kem.dart	out[i] = (x & BigInt.from(0xff)).toInt();	public: group order as bytes
+bigint	lib/src/primitives/xdh.dart	this.a24 = f.fromBigInt(BigInt.from(a24));	public: curve constants
+bigint	lib/src/primitives/xdh.dart	(BigInt.one << 255) - BigInt.from(19),	public: curve constants
+bigint	lib/src/rsa/rsa.dart	if (e.isEven || e < BigInt.from(3) || e >= n) {	public: public exponent
+bigint	lib/src/rsa/rsa.dart	final d = e.modInverse(lambda);	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+bigint	lib/src/rsa/rsa.dart	qinv: q.modInverse(p),	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+bigint	lib/src/rsa/rsa.dart	final e = BigInt.from(65537);	public: constant
+bigint	lib/src/rsa/rsa.dart	if ((c % BigInt.from(s)) == BigInt.zero) return false;	KNOWN LIMIT: RSA key import checks and key generation use BigInt on secret values (doc/CONSTANT_TIME.md, known limits)
+mod	lib/src/primitives/ml_dsa.dart	return r0 > 0 ? (r1 + 1) % m : (r1 - 1 + m) % m;	public: UseHint, used only in verification

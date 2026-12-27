@@ -114,7 +114,10 @@ final class _Sha512Sink implements HashSink {
   bool _closed = false;
 
   // Message schedule: 80 words, as ints (wide) or (hi, lo) pairs.
-  late final List<int> _w = _wide ? List.filled(80, 0) : Uint32List(160);
+  // Typed lists: a 64-bit value stored in a plain List<int> is boxed on
+  // the VM when it does not fit a small integer, and the allocation makes
+  // the time depend on the values.
+  late final List<int> _w = _wide ? Int64List(80) : Uint32List(160);
 
   _Sha512Sink(this._outLen, this._wide, this._h);
 
@@ -157,7 +160,10 @@ final class _Sha512Sink implements HashSink {
       final s1 = r(y, 19) ^ r(y, 61) ^ (y >>> 6);
       w[t] = s1 + w[t - 7] + s0 + w[t - 16];
     }
-    final hs = List<int>.generate(8, (i) => (_h[2 * i] << 32) | _h[2 * i + 1]);
+    final hs = Int64List(8);
+    for (var i = 0; i < 8; i++) {
+      hs[i] = (_h[2 * i] << 32) | _h[2 * i + 1];
+    }
     var a = hs[0], b = hs[1], c = hs[2], d = hs[3];
     var e = hs[4], f = hs[5], g = hs[6], h = hs[7];
     for (var t = 0; t < 80; t++) {
@@ -176,7 +182,15 @@ final class _Sha512Sink implements HashSink {
       b = a;
       a = t1 + t2;
     }
-    final out = [a, b, c, d, e, f, g, h];
+    final out = Int64List(8)
+      ..[0] = a
+      ..[1] = b
+      ..[2] = c
+      ..[3] = d
+      ..[4] = e
+      ..[5] = f
+      ..[6] = g
+      ..[7] = h;
     for (var i = 0; i < 8; i++) {
       final v = hs[i] + out[i];
       _h[2 * i] = (v >>> 32) & _m;
@@ -200,10 +214,9 @@ final class _Sha512Sink implements HashSink {
       final s1h = _rotrH(yh, yl, 19) ^ _rotrH(yh, yl, 61) ^ (yh >>> 6);
       final s1l = _rotrL(yh, yl, 19) ^ _rotrL(yh, yl, 61) ^ _shrL(yh, yl, 6);
       final lo = s1l + w[2 * (t - 7) + 1] + s0l + w[2 * (t - 16) + 1];
-      final hi =
-          s1h + w[2 * (t - 7)] + s0h + w[2 * (t - 16)] + lo ~/ 0x100000000;
-      w[2 * t] = hi % 0x100000000;
-      w[2 * t + 1] = lo % 0x100000000;
+      final hi = s1h + w[2 * (t - 7)] + s0h + w[2 * (t - 16)] + hi32(lo);
+      w[2 * t] = lo32(hi);
+      w[2 * t + 1] = lo32(lo);
     }
     var ah = _h[0], al = _h[1], bh = _h[2], bl = _h[3];
     var ch = _h[4], cl = _h[5], dh = _h[6], dl = _h[7];
@@ -215,17 +228,15 @@ final class _Sha512Sink implements HashSink {
       final chh = (eh & fh) ^ ((eh ^ _m) & gh);
       final chl = (el & fl) ^ ((el ^ _m) & gl);
       final t1l = hl + s1l + chl + _k[2 * t + 1] + w[2 * t + 1];
-      final t1h =
-          (hh + s1h + chh + _k[2 * t] + w[2 * t] + t1l ~/ 0x100000000) %
-          0x100000000;
-      final t1lo = t1l % 0x100000000;
+      final t1h = lo32(hh + s1h + chh + _k[2 * t] + w[2 * t] + hi32(t1l));
+      final t1lo = lo32(t1l);
       final s0h = _rotrH(ah, al, 28) ^ _rotrH(ah, al, 34) ^ _rotrH(ah, al, 39);
       final s0l = _rotrL(ah, al, 28) ^ _rotrL(ah, al, 34) ^ _rotrL(ah, al, 39);
       final majh = (ah & bh) ^ (ah & ch) ^ (bh & ch);
       final majl = (al & bl) ^ (al & cl) ^ (bl & cl);
       final t2l = s0l + majl;
-      final t2h = (s0h + majh + t2l ~/ 0x100000000) % 0x100000000;
-      final t2lo = t2l % 0x100000000;
+      final t2h = lo32(s0h + majh + hi32(t2l));
+      final t2lo = lo32(t2l);
       hh = gh;
       hl = gl;
       gh = fh;
@@ -233,8 +244,8 @@ final class _Sha512Sink implements HashSink {
       fh = eh;
       fl = el;
       final el2 = dl + t1lo;
-      eh = (dh + t1h + el2 ~/ 0x100000000) % 0x100000000;
-      el = el2 % 0x100000000;
+      eh = lo32(dh + t1h + hi32(el2));
+      el = lo32(el2);
       dh = ch;
       dl = cl;
       ch = bh;
@@ -242,8 +253,8 @@ final class _Sha512Sink implements HashSink {
       bh = ah;
       bl = al;
       final al2 = t1lo + t2lo;
-      ah = (t1h + t2h + al2 ~/ 0x100000000) % 0x100000000;
-      al = al2 % 0x100000000;
+      ah = lo32(t1h + t2h + hi32(al2));
+      al = lo32(al2);
     }
     final out = [
       ah,
@@ -265,8 +276,8 @@ final class _Sha512Sink implements HashSink {
     ];
     for (var i = 0; i < 8; i++) {
       final lo = _h[2 * i + 1] + out[2 * i + 1];
-      _h[2 * i] = (_h[2 * i] + out[2 * i] + lo ~/ 0x100000000) % 0x100000000;
-      _h[2 * i + 1] = lo % 0x100000000;
+      _h[2 * i] = lo32(_h[2 * i] + out[2 * i] + hi32(lo));
+      _h[2 * i + 1] = lo32(lo);
     }
   }
 

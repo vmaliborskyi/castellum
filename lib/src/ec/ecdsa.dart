@@ -270,7 +270,7 @@ final class _Rfc6979 {
     var borrow = 0;
     final nb = bigIntToBytes(c.n, c.scalarLength);
     for (var i = k.length - 1; i >= 0; i--) {
-      borrow = ((k[i] - nb[i] - borrow) >> 8) & 1;
+      borrow = ctIsNegative(k[i] - nb[i] - borrow);
     }
     return (ctEqualInt(acc, 0) ^ 1) & borrow == 1;
   }

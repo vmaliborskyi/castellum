@@ -72,7 +72,10 @@ abstract class KeccakState {
 
 final class _WideState implements KeccakState {
   final List<int> a;
-  _WideState([List<int>? s]) : a = s ?? List.filled(25, 0);
+  // Int64List, not List<int>: on the VM a 64-bit lane in a plain list is
+  // boxed when it does not fit a small integer, and the allocation makes
+  // the time depend on the lanes.
+  _WideState([List<int>? s]) : a = s ?? Int64List(25);
 
   @override
   void absorbBlock(List<int> block, int off, int rate) {
@@ -95,7 +98,7 @@ final class _WideState implements KeccakState {
   @override
   void permute(int rounds) {
     final a = this.a;
-    final c = List<int>.filled(5, 0), b = List<int>.filled(25, 0);
+    final c = Int64List(5), b = Int64List(25);
     for (var round = 24 - rounds; round < 24; round++) {
       // theta
       for (var x = 0; x < 5; x++) {
@@ -123,7 +126,7 @@ final class _WideState implements KeccakState {
   }
 
   @override
-  KeccakState copy() => _WideState(List.of(a));
+  KeccakState copy() => _WideState(Int64List.fromList(a));
 
   @override
   void clear() => a.fillRange(0, 25, 0);

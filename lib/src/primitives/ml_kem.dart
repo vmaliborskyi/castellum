@@ -18,6 +18,7 @@ import 'dart:typed_data';
 import '../hash/sha3.dart';
 
 import '../foundation/os_random.dart';
+import '../foundation/bytes.dart';
 
 const int _q = 3329;
 const int _n = 256;
@@ -33,7 +34,7 @@ int _shr32(int x) => _wide ? x >> 32 : (x * (1 / 4294967296)).floor();
 // x - q if x >= q (x < 2q), without branching.
 int _csub(int x) {
   final d = x - _q;
-  return d + (_q & (d >> 31));
+  return d + _q * ctIsNegative(d);
 }
 
 // x mod q for 0 <= x < 2^24 (Barrett; r in [0, 4049] before _csub).
@@ -549,7 +550,7 @@ class MlKem {
       final t = _decode(ek, 384 * i, 12);
       var bad = 0;
       for (var j = 0; j < _n; j++) {
-        bad |= (_q - 1 - t[j]) >> 31; // -1 if t[j] >= q
+        bad |= ctIsNegative(_q - 1 - t[j]); // 1 if t[j] >= q
       }
       if (bad != 0) {
         throw MlKemException('encapsulation key modulus check failed');
@@ -690,8 +691,8 @@ class MlKem {
     for (var i = 0; i < ciphertext.length; i++) {
       diff |= c2[i] ^ ciphertext[i];
     }
-    // ok = 1 if equal: (diff - 1) >> 31 is -1 only for diff == 0.
-    final ok = ((diff - 1) >> 31) & 1;
+    // ok = 1 if equal: diff - 1 is negative only for diff == 0.
+    final ok = ctIsNegative(diff - 1);
     final out = Uint8List(32);
     for (var i = 0; i < 32; i++) {
       out[i] = kBar[i] ^ ((g[i] ^ kBar[i]) & -ok);

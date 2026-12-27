@@ -26,6 +26,7 @@ import '../hash/sha512.dart';
 
 import '../ec/curve.dart';
 
+import '../foundation/bytes.dart';
 import '../foundation/os_random.dart';
 import 'aes_gcm.dart';
 import 'kem.dart';
@@ -337,14 +338,6 @@ class _DhKem extends HpkeKem {
   @override
   int get encapRandomnessLength => _nsk;
 
-  static BigInt _int(List<int> b) {
-    var v = BigInt.zero;
-    for (final x in b) {
-      v = (v << 8) | BigInt.from(x);
-    }
-    return v;
-  }
-
   @override
   (Uint8List, Uint8List) deriveKeyPair(Uint8List ikm) {
     final prk = _kdf.labeledExtract(suiteId, const [], 'dkp_prk', ikm);
@@ -355,8 +348,16 @@ class _DhKem extends HpkeKem {
     for (var counter = 0; counter < 256; counter++) {
       final b = _kdf.labeledExpand(suiteId, prk, 'candidate', [counter], _nsk);
       b[0] &= _bitmask;
-      final sk = _int(b);
-      if (sk != BigInt.zero && sk < _params.n) return (b, publicKeyOf(b));
+      // 1 <= sk < n, checked in constant time without BigInt (a rejected
+      // candidate is discarded: only the number of tries can be seen, as
+      // with any rejection sampling).
+      try {
+        zeroize(_params.checkPrivateKey(b));
+      } on EcException {
+        zeroize(b);
+        continue;
+      }
+      return (b, publicKeyOf(b));
     }
     throw HpkeException('DeriveKeyPair failed');
   }

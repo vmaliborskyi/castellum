@@ -26,7 +26,6 @@ import 'blake2b.dart';
 const int _version = 0x13;
 const int _typeId = 2; // Argon2id
 const int _syncPoints = 4;
-const int _two32 = 0x100000000;
 
 /// Argon2id of [password] with [salt] (at least 8 bytes), [memoryKiB]
 /// (at least 8 · [parallelism]), [iterations] (at least 1) and
@@ -228,8 +227,8 @@ int _mulHi32(int a, int b) {
   if (wideInt) return (a * b) >>> 32;
   final a0 = a & 0xffff, a1 = a >>> 16, b0 = b & 0xffff, b1 = b >>> 16;
   final mid = a0 * b1 + a1 * b0; // < 2^33
-  final low = a0 * b0 + (mid % 0x10000) * 0x10000; // < 2^33
-  return a1 * b1 + mid ~/ 0x10000 + low ~/ _two32;
+  final low = a0 * b0 + (mid & 0xffff) * 0x10000; // < 2^33
+  return a1 * b1 + shrExact(mid, 16, 0x10000) + hi32(low);
 }
 
 abstract class _Memory {
@@ -542,15 +541,15 @@ final class _PairMemory implements _Memory {
   static void _blamka(int xl, int xh, int yl, int yh) {
     final a0 = xl & 0xffff, a1 = xl >>> 16, b0 = yl & 0xffff, b1 = yl >>> 16;
     final mid = a0 * b1 + a1 * b0; // < 2^33
-    final low = a0 * b0 + (mid % 0x10000) * 0x10000; // < 2^33
-    final pl = low % _two32;
-    final ph = a1 * b1 + mid ~/ 0x10000 + low ~/ _two32; // < 2^32
+    final low = a0 * b0 + (mid & 0xffff) * 0x10000; // < 2^33
+    final pl = lo32(low);
+    final ph = a1 * b1 + shrExact(mid, 16, 0x10000) + hi32(low); // < 2^32
     // 2 · product
     final dl = pl * 2;
-    final dh = ph * 2 + dl ~/ _two32;
-    final sl = xl + yl + dl % _two32; // < 2^34
-    _l = sl % _two32;
-    _h = (xh + yh + dh % _two32 + sl ~/ _two32) % _two32;
+    final dh = ph * 2 + hi32(dl);
+    final sl = xl + yl + lo32(dl); // < 2^34
+    _l = lo32(sl);
+    _h = lo32(xh + yh + lo32(dh) + hi32(sl));
   }
 
   static void _gb(Uint32List v, int a, int b, int c, int d) {

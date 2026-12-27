@@ -55,12 +55,11 @@ Uint8List aesCbcDecrypt(List<int> key, List<int> iv, List<int> ciphertext) {
     out[i] ^= ciphertext[i - 16];
   }
   // pad in 1..16 and the last pad bytes all equal to pad, computed with
-  // arithmetic only (pad is 0..255; `>> 8` of a negative difference is
-  // -1, of a non-negative one below 256 is 0).
+  // arithmetic only (pad is 0..255).
   final n = out.length, pad = out[n - 1];
-  var bad = ctEqualInt(pad, 0) | (((16 - pad) >> 8) & 1);
+  var bad = ctEqualInt(pad, 0) | ctIsNegative(16 - pad);
   for (var i = 1; i <= 16; i++) {
-    final inPad = 1 - (((pad - i) >> 8) & 1); // 1 when i <= pad
+    final inPad = 1 - ctIsNegative(pad - i); // 1 when i <= pad
     bad |= inPad & (1 - ctEqualInt(out[n - i], pad));
   }
   if (bad != 0) {

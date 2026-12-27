@@ -13,8 +13,10 @@
 /// Why 24-bit limbs: a product of two limbs is below 2^48 and a sum of such
 /// products with carries stays below 2^53, so all intermediate values are
 /// exact both as 64-bit integers (VM, dart2wasm) and as JavaScript numbers
-/// (dart2js). Carries are taken with `~/` and `%` by 2^24, never with bit
-/// operations on large values (those truncate to 32 bits under dart2js).
+/// (dart2js). Under dart2js carries are taken by an exact floating-point
+/// division by 2^24 and the low part by `& (2^24 - 1)` (exact below 2^53),
+/// never with `~/`, `%` or `>>` on large values: dart2js compiles those
+/// into helpers that branch on the value (see platform.dart).
 ///
 /// Values cross the BigInt boundary only in [fromBigInt] and [toBigInt]:
 /// Dart's BigInt is not constant-time, so the public API's BigInt inputs and
@@ -25,10 +27,18 @@ library src.math.ct_mod;
 import 'dart:typed_data';
 
 import 'ct_mod31.dart';
+import '../foundation/bytes.dart';
+import '../foundation/platform.dart';
 
 const int _bits = 24;
 const int _base = 1 << _bits; // 2^24
 const int _mask = _base - 1;
+
+// floor(v / 2^24) for 0 <= v < 2^53 without `~/`, which under dart2js
+// branches on whether v fits in 32 bits (see platform.dart).
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
+int _hi(int v) => shrExact(v, _bits, _base);
 
 // True where int is 64-bit (VM, dart2wasm): there carries are taken with
 // shifts and masks, which are exact for the non-negative values below 2^53
@@ -317,25 +327,25 @@ class CtModField {
       var carry = 0;
       for (var j = 0; j < n; j++) {
         final v = t[j] + ai * b[j] + carry;
-        carry = v ~/ _base;
-        t[j] = v - carry * _base;
+        carry = _hi(v);
+        t[j] = v & _mask;
       }
       var v = t[n] + carry;
-      carry = v ~/ _base;
-      t[n] = v - carry * _base;
+      carry = _hi(v);
+      t[n] = v & _mask;
       t[n + 1] = t[n + 1] + carry;
 
-      final u = (t[0] * _mInv) % _base;
+      final u = (t[0] * _mInv) & _mask;
       v = t[0] + u * m[0];
-      carry = v ~/ _base;
+      carry = _hi(v);
       for (var j = 1; j < n; j++) {
         final w = t[j] + u * m[j] + carry;
-        carry = w ~/ _base;
-        t[j - 1] = w - carry * _base;
+        carry = _hi(w);
+        t[j - 1] = w & _mask;
       }
       v = t[n] + carry;
-      carry = v ~/ _base;
-      t[n - 1] = v - carry * _base;
+      carry = _hi(v);
+      t[n - 1] = v & _mask;
       t[n] = t[n + 1] + carry;
       t[n + 1] = 0;
     }
@@ -353,9 +363,9 @@ class CtModField {
     final t = _t;
     var carry = 0;
     for (var j = 0; j < n; j++) {
-      final v = a[j] + b[j] + carry;
-      carry = v ~/ _base;
-      t[j] = v - carry * _base;
+      final v = a[j] + b[j] + carry; // in [0, 2^25)
+      carry = ctShr(v, _bits);
+      t[j] = v & _mask;
     }
     _reduceOnce(r, t, carry);
   }
@@ -368,16 +378,16 @@ class CtModField {
     var borrow = 0;
     for (var j = 0; j < n; j++) {
       final v = a[j] - b[j] - borrow + _base; // in [0, 2^25)
-      final c = v ~/ _base; // 1 if no borrow, 0 if borrow
-      t[j] = v - c * _base;
+      final c = ctShr(v, _bits); // 1 if no borrow, 0 if borrow
+      t[j] = v & _mask;
       borrow = 1 - c;
     }
     // If there was a borrow, add m back: t + m * borrow.
     var carry = 0;
     for (var j = 0; j < n; j++) {
-      final v = t[j] + _m[j] * borrow + carry;
-      carry = v ~/ _base;
-      r[j] = v - carry * _base;
+      final v = t[j] + _m[j] * borrow + carry; // in [0, 2^25)
+      carry = ctShr(v, _bits);
+      r[j] = v & _mask;
     }
   }
 
@@ -418,8 +428,8 @@ class CtModField {
     for (var j = 0; j < limbs; j++) {
       acc |= a[j]; // limbs are < 2^24: bit operations are exact everywhere
     }
-    // acc in [0, 2^24): (acc - 1) >> 31 is -1 only for acc == 0.
-    return ((acc - 1) >> 31) & 1;
+    // acc in [0, 2^24): acc - 1 is negative only for acc == 0.
+    return ctIsNegative(acc - 1);
   }
 
   /// 1 if a == b, else 0.
@@ -428,7 +438,7 @@ class CtModField {
     for (var j = 0; j < limbs; j++) {
       acc |= a[j] ^ b[j];
     }
-    return ((acc - 1) >> 31) & 1;
+    return ctIsNegative(acc - 1);
   }
 
   // r = t - m if (top, t) >= m else t; t has `limbs` limbs plus `top`.
@@ -437,9 +447,9 @@ class CtModField {
     final s = _u;
     var borrow = 0;
     for (var j = 0; j < n; j++) {
-      final v = t[j] - _m[j] - borrow + _base;
-      final c = v ~/ _base;
-      s[j] = v - c * _base;
+      final v = t[j] - _m[j] - borrow + _base; // in [0, 2^25)
+      final c = ctShr(v, _bits);
+      s[j] = v & _mask;
       borrow = 1 - c;
     }
     // t >= m iff the subtraction did not borrow beyond the top limb.

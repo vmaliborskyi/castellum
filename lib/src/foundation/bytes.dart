@@ -99,5 +99,23 @@ Uint8List ctSelect(int flag, List<int> a, List<int> b) {
 /// 1 if [a] == [b], else 0, for a and b in 0 .. 65535, without branching.
 int ctEqualInt(int a, int b) => 1 - (((a ^ b) + 0xffff) >> 16);
 
+/// 1 if [x] < 0, else 0, for -2^31 <= x < 2^31, without branching in any
+/// compiler.
+///
+/// The usual idiom `(x >> 31) & 1` is branch-free on the VM and in wasm,
+/// but dart2js compiles `x >> k` into a helper that first tests `x > 0`, so
+/// on the web its time would depend on the sign of x. With the sign bit
+/// taken by `&` first, dart2js knows the value is non-negative and emits a
+/// plain JavaScript `>>>`.
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
+int ctIsNegative(int x) => (x & 0x80000000) >> 31;
+
+/// x >> k for 0 <= x < 2^31, without branching in any compiler (see
+/// [ctIsNegative]: under dart2js a plain `x >> k` tests `x > 0` first).
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
+int ctShr(int x, int k) => (x & 0x7fffffff) >> k;
+
 /// Overwrites [b] with zeros (for secrets that are no longer needed).
 void zeroize(List<int> b) => b.fillRange(0, b.length, 0);

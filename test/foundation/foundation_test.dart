@@ -95,6 +95,54 @@ void main() {
     expect(z, [0, 0, 0]);
   });
 
+  test('sign bit, shifts and exact high/low parts (no ~/ or %)', () {
+    final rnd = Random(7);
+    // ctIsNegative: every edge of -2^31 .. 2^31 - 1, and random values.
+    final edges = <int>[
+      -2147483648, -2147483647, -65536, -256, -255, -1, 0, 1, 255, 256, //
+      65535, 2147483646, 2147483647,
+    ];
+    for (final x in edges) {
+      expect(ctIsNegative(x), x < 0 ? 1 : 0, reason: '$x');
+    }
+    for (var i = 0; i < 20000; i++) {
+      // Literals, not 1 << 32: shifts are 32-bit under dart2js.
+      final x = rnd.nextInt(4294967296) - 2147483648;
+      expect(ctIsNegative(x), x < 0 ? 1 : 0, reason: '$x');
+    }
+    // ctShr on 0 .. 2^31 - 1.
+    for (final x in [0, 1, 255, 256, 0x7fffffff, 0x40000000]) {
+      for (var k = 0; k < 31; k++) {
+        expect(ctShr(x, k), x >> k, reason: '$x >> $k');
+      }
+    }
+    // lo32 / hi32 / shrExact on 0 .. 2^53 - 1, against BigInt.
+    final two53 = BigInt.two.pow(53);
+    final values = <BigInt>[
+      BigInt.zero,
+      BigInt.one,
+      BigInt.from(0xffffffff),
+      BigInt.from(0x100000000),
+      BigInt.from(0x1ffffffff),
+      two53 - BigInt.one,
+      for (var i = 0; i < 5000; i++)
+        BigInt.from(rnd.nextInt(1 << 26)) * BigInt.from(1 << 27) +
+            BigInt.from(rnd.nextInt(1 << 27)),
+    ];
+    for (final b in values) {
+      final x = b.toInt();
+      expect(lo32(x), (b & _m32).toInt(), reason: 'lo32 $b');
+      expect(hi32(x), (b >> 32).toInt(), reason: 'hi32 $b');
+      for (final bits in [8, 13, 16, 24, 26]) {
+        expect(
+          shrExact(x, bits, 1 << bits),
+          (b >> bits).toInt(),
+          reason: 'shrExact $b $bits',
+        );
+      }
+    }
+  });
+
   test('BigInt boundary', () {
     expect(bigIntFromBytes([]), BigInt.zero);
     expect(bigIntFromBytes([0, 0, 1, 0]), BigInt.from(256));

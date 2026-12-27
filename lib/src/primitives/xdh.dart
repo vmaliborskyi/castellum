@@ -53,7 +53,7 @@ class _Ladder {
     }
 
     for (var t = bits - 1; t >= 0; t--) {
-      final kt = (k[t >> 3] >> (t & 7)) & 1;
+      final kt = ((k[t >> 3] & 0xff) >> (t & 7)) & 1;
       swap ^= kt;
       cswap(x2, x3, swap);
       cswap(z2, z3, swap);

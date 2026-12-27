@@ -22,6 +22,7 @@ import '../ec/curve.dart';
 import '../foundation/os_random.dart';
 import 'ml_kem.dart';
 import 'xdh.dart';
+import '../foundation/bytes.dart';
 
 /// A malformed key or ciphertext, or an invalid point.
 class KemException implements Exception {
@@ -171,10 +172,10 @@ class _NistGroup extends _Group {
     var borrow = 0, nonZero = 0;
     for (var i = scalarLength - 1; i >= 0; i--) {
       final d = a[i] - _order[i] - borrow;
-      borrow = (d >> 31) & 1;
+      borrow = ctIsNegative(d);
       nonZero |= a[i];
     }
-    return borrow & (((-nonZero) >> 31) & 1);
+    return borrow & ctIsNegative(-nonZero);
   }
 
   @override

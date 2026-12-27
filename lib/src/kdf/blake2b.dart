@@ -153,7 +153,7 @@ final class _WideState implements _State {
 // 2^32.
 final class _PairState implements _State {
   final Uint32List h = Uint32List(16);
-  final List<int> v = List<int>.filled(32, 0);
+  final Uint32List v = Uint32List(32);
   final Uint32List w = Uint32List(32);
 
   _PairState(int n) {
@@ -171,8 +171,8 @@ final class _PairState implements _State {
       v[i] = h[i];
       v[i + 16] = _iv[i];
     }
-    v[25] ^= t % 0x100000000; // v[12] low
-    v[24] ^= t ~/ 0x100000000; // v[12] high (t < 2^53)
+    v[25] ^= lo32(t); // v[12] low
+    v[24] ^= hi32(t); // v[12] high (t < 2^53)
     if (last) {
       v[28] ^= _m;
       v[29] ^= _m;
@@ -198,16 +198,16 @@ final class _PairState implements _State {
     var ch = v[2 * c], cl = v[2 * c + 1], dh = v[2 * d], dl = v[2 * d + 1];
     // a = a + b + m[x]
     var lo = al + bl + w[2 * x + 1];
-    ah = (ah + bh + w[2 * x] + lo ~/ 0x100000000) % 0x100000000;
-    al = lo % 0x100000000;
+    ah = lo32(ah + bh + w[2 * x] + hi32(lo));
+    al = lo32(lo);
     // d = (d ^ a) >>> 32
     var th = dh ^ ah, tl = dl ^ al;
     dh = tl;
     dl = th;
     // c = c + d
     lo = cl + dl;
-    ch = (ch + dh + lo ~/ 0x100000000) % 0x100000000;
-    cl = lo % 0x100000000;
+    ch = lo32(ch + dh + hi32(lo));
+    cl = lo32(lo);
     // b = (b ^ c) >>> 24
     th = bh ^ ch;
     tl = bl ^ cl;
@@ -215,8 +215,8 @@ final class _PairState implements _State {
     bl = ((tl >>> 24) | (th << 8)) & _m;
     // a = a + b + m[y]
     lo = al + bl + w[2 * y + 1];
-    ah = (ah + bh + w[2 * y] + lo ~/ 0x100000000) % 0x100000000;
-    al = lo % 0x100000000;
+    ah = lo32(ah + bh + w[2 * y] + hi32(lo));
+    al = lo32(lo);
     // d = (d ^ a) >>> 16
     th = dh ^ ah;
     tl = dl ^ al;
@@ -224,8 +224,8 @@ final class _PairState implements _State {
     dl = ((tl >>> 16) | (th << 16)) & _m;
     // c = c + d
     lo = cl + dl;
-    ch = (ch + dh + lo ~/ 0x100000000) % 0x100000000;
-    cl = lo % 0x100000000;
+    ch = lo32(ch + dh + hi32(lo));
+    cl = lo32(lo);
     // b = (b ^ c) >>> 63, that is, rotated left by 1
     th = bh ^ ch;
     tl = bl ^ cl;
