@@ -36,6 +36,11 @@ code, and they are checked on the compiled output and by measurement.
    value in a `List<int>` that does not fit a small integer is boxed (an
    allocation), and under dart2js a number of 2^31 or more in a plain
    array is a heap number in V8. Either way the time depends on the value.
+   Each such list must also have one concrete type the compiler can see:
+   AOT reads a `List<int>` of unknown type (a `List<List<int>>` of round
+   keys, a field that is an `Int64List` or a `Uint32List`) through an
+   interface call that returns a boxed integer. Found in AES and fixed by
+   keeping the round keys in one typed list.
 4. **Secret values do not pass through calls that are not inlined.** A
    call boxes its arguments and result the same way: on the VM a 64-bit
    value beyond the small-integer range, under dart2js (V8) a number of

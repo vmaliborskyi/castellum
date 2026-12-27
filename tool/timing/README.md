@@ -54,6 +54,149 @@ the boxed 64-bit lanes of AES on the VM were found (2026.12.27).
 The result is evidence, not a proof: it says no difference was detected
 on this machine at this number of measurements.
 
+## Result 2026.12.27 (1.0.0-dev.2)
+
+Dart 3.14.5, Node 26.15.1, Intel Xeon E5-2680 v4; Flutter 3.47.7 (Dart
+3.13.5) release build on the Android emulator (Pixel 8 image, x86_64).
+Three full rounds on each platform, t for rounds 1 / 2 / 3. Full logs:
+`result-2026-12-27-after.log`, `result-2026-12-27-android-emulator.log`,
+`result-2026-12-27-chrome.log`.
+
+| Check | VM (JIT) | AOT | dart2js, Node | dart2wasm, Node |
+|---|---|---|---|---|
+| ctEquals 32 B | 0.0 / 1.3 / −2.6 | −8.5 / −4.1 / −32.5 | −0.8 / −1.7 / −2.3 | 1.1 / −0.4 / −1.4 |
+| baseline A/A: ctEquals 32 B | −1.3 / 1.0 / −0.5 | −16.8 / 1.2 / −32.5 | −2.7 / −2.0 / −3.9 | 2.1 / 3.4 / −14.2 |
+| control: early exit 32 B | 11 512 / 624 / 1 231 | 5 318 / 704 / 13 030 | 2 387 / 2 371 / 1 662 | 1 714 / 725 / 2 081 |
+| ctEquals 256 B | 0.6 / 0.8 / −0.3 | −2.8 / 1.1 / −9.3 | 2.6 / 1.6 / −0.2 | −4.8 / −0.9 / 0.4 |
+| baseline A/A: ctEquals 256 B | 1.1 / −0.1 / −1.1 | −0.5 / 1.7 / −3.4 | 1.3 / −1.8 / 1.6 | 0.4 / −3.4 / −2.5 |
+| control: early exit 256 B | 4 706 / 7 389 / 4 135 | 3 595 / 38 466 / 5 258 | 8 595 / 2 537 / 2 306 | 2 828 / 3 532 / 854 |
+| AES-128 block | 1.1 / −1.4 / −0.7 | −1.1 / 3.6 / 0.4 | −0.4 / 2.0 / 0.5 | −2.4 / −2.4 / 0.2 |
+| P-256 d·G | 0.4 / −0.4 / −3.0 | −0.7 / −2.2 / −1.1 | 1.1 / 0.5 / 0.3 | −1.1 / 1.0 / −1.9 |
+| P-256 checkPrivateKey | −1.0 / −4.9 / −1.4 | −1.0 / −2.0 / −0.1 | −3.5 / −5.5 / −6.3 | −2.8 / 1.7 / −1.1 |
+| control: early-exit is-zero | 18 368 / 11 296 / 15 480 | 7 020 / 7 423 / 27 383 | 3 743 / 5 277 / 6 699 | 1 263 / 771 / 1 249 |
+| ECDSA P-256 sign, nonce | −1.4 / 1.8 / 1.1 | 2.4 / −2.6 / 0.2 | 1.4 / 0.5 / −0.1 | −0.9 / 0.9 / 0.5 |
+| powSecret 1024-bit | 1.6 / −0.6 / −2.0 | 0.8 / −0.1 / 2.6 | 1.1 / 2.4 / 3.0 | 2.5 / 0.6 / 4.0 |
+| control: BigInt.modPow 1024-bit | −543 / −84.3 / −314 | −1 305 / −780 / −411 | −359 / −116 / −156 | −296 / −179 / −248 |
+| SHA-512 128 B | 0.3 / 1.4 / 1.1 | −0.7 / 0.9 / 0.8 | 0.3 / −0.7 / −0.8 | 3.1 / −1.4 / 0.6 |
+| Poly1305 64 B, key | −2.3 / −2.2 / −1.9 | −1.3 / 1.5 / 2.4 | −5.5 / −0.5 / −2.2 | 0.5 / −1.4 / −0.2 |
+| ML-KEM-768 decapsulate | −1.6 / −0.2 / −1.6 | 0.2 / −1.6 / 0.8 | −1.5 / 0.9 / −1.4 | 1.4 / 0.4 / −1.6 |
+| HMAC-SHA-256 64 B, key | −0.5 / 0.2 / −0.1 | −0.7 / 0.0 / −0.6 | 0.3 / 1.2 / −0.8 | −1.0 / −1.9 / −0.7 |
+| ChaCha20-Poly1305 64 B, key | −1.8 / 0.8 / −0.1 | −0.8 / −0.5 / −1.1 | 0.6 / −0.6 / −0.3 | 0.3 / −0.4 / 0.6 |
+| AES-256-GCM 64 B, key | 2.0 / −0.7 / −0.5 | 0.1 / −0.4 / 1.3 | −0.4 / −2.0 / −2.1 | −0.2 / −1.9 / −0.5 |
+| AES-256-GCM-SIV 64 B, key | −2.1 / 0.8 / −0.6 | −1.2 / −0.4 / 1.5 | −0.8 / 2.9 / −2.7 | 0.4 / −0.7 / 1.0 |
+| SHA3-256 128 B | 0.3 / 1.6 / −1.2 | 0.8 / 0.5 / −0.4 | −2.2 / −1.7 / −0.1 | −1.1 / 1.1 / 0.1 |
+| BLAKE2b-256 128 B | −1.0 / −1.0 / 1.2 | 0.3 / −1.2 / 2.5 | −0.1 / −1.5 / −1.8 | −1.6 / 0.4 / −1.0 |
+| Ed25519 sign, seed | −1.8 / 0.4 / −1.4 | −1.7 / 1.0 / −1.9 | 2.1 / 1.8 / 0.6 | 0.5 / 0.0 / 0.1 |
+| X25519, private key | 0.1 / 2.1 / 1.7 | −1.2 / −0.4 / 0.0 | 0.3 / 2.2 / −1.8 | 0.8 / 0.3 / −2.5 |
+| Ed448 sign, seed | −0.1 / 1.3 / −1.7 | 1.6 / 0.2 / 0.9 | −1.0 / −0.9 / −0.2 | −0.5 / 0.3 / 1.7 |
+| X448, private key | −0.3 / 1.6 / −0.3 | −1.2 / −1.1 / 0.2 | 0.7 / −0.7 / 0.9 | −0.7 / −0.1 / 1.5 |
+| CtModField.secret 1024-bit, modulus | 2.1 / −1.6 / −1.0 | 0.5 / −0.7 / 1.9 | 1.0 / 0.7 / −0.7 | −0.9 / −1.3 / −0.5 |
+| gcd 1024-bit | 1.9 / 0.1 / −0.4 | −0.8 / −1.4 / −0.2 | 0.0 / 1.0 / −0.3 | 0.3 / 0.2 / 2.8 |
+| inverse mod 1024-bit | −1.2 / 0.0 / −0.7 | 0.9 / 1.7 / 0.9 | 0.9 / 0.5 / 0.3 | −0.3 / 0.6 / 1.0 |
+| divmod 1024 / 1024-bit | −0.3 / −0.9 / 0.5 | −0.3 / −0.7 / −1.9 | 1.2 / −0.4 / 0.3 | −0.9 / −0.3 / 0.2 |
+
+Headless Chrome 159 (cross-origin isolated), two rounds:
+
+| Check | dart2js, Chrome | dart2wasm, Chrome |
+|---|---|---|
+| ctEquals 32 B | 1.2 / 0.2 | −0.7 / 0.4 |
+| baseline A/A: ctEquals 32 B | −1.1 / −0.5 | −0.8 / 0.9 |
+| control: early exit 32 B | 194 / 231 | 167 / 180 |
+| ctEquals 256 B | 1.5 / 1.2 | 0.1 / −2.1 |
+| baseline A/A: ctEquals 256 B | 0.2 / 0.1 | 0.4 / −1.1 |
+| control: early exit 256 B | 1 539 / 814 | 1 229 / 1 560 |
+| AES-128 block | 1.0 / −1.4 | 0.3 / 1.0 |
+| P-256 d·G | 0.8 / −2.1 | 1.4 / 1.1 |
+| P-256 checkPrivateKey | 0.4 / −0.8 | 1.3 / 1.3 |
+| control: early-exit is-zero | 38.3 / 38.6 | 252 / 242 |
+| ECDSA P-256 sign, nonce | −1.2 / 1.1 | −1.7 / 0.2 |
+| powSecret 1024-bit | 3.3 / 1.4 | 0.3 / −0.8 |
+| control: BigInt.modPow 1024-bit | −662 / −287 | −1 100 / −654 |
+| SHA-512 128 B | 1.8 / −0.5 | 1.0 / 0.5 |
+| Poly1305 64 B, key | 2.4 / 5.3 | 0.7 / −1.0 |
+| ML-KEM-768 decapsulate | 0.7 / 0.2 | 0.1 / 0.7 |
+| HMAC-SHA-256 64 B, key | 1.7 / −2.3 | −0.9 / 1.4 |
+| ChaCha20-Poly1305 64 B, key | −0.1 / −2.5 | −0.2 / 0.3 |
+| AES-256-GCM 64 B, key | 0.8 / 0.5 | −0.2 / −1.7 |
+| AES-256-GCM-SIV 64 B, key | −0.2 / −0.1 | 1.4 / −0.4 |
+| SHA3-256 128 B | −0.5 / 0.4 | −2.4 / 0.4 |
+| BLAKE2b-256 128 B | −0.2 / −0.1 | 0.1 / −2.1 |
+| Ed25519 sign, seed | 0.7 / −0.5 | −0.1 / 0.3 |
+| X25519, private key | −4.7 / 2.1 | 0.0 / 1.0 |
+| Ed448 sign, seed | 0.7 / −2.1 | −0.6 / −0.5 |
+| X448, private key | −0.6 / 0.4 | 0.1 / 2.5 |
+| CtModField.secret 1024-bit, modulus | 1.2 / 0.7 | −1.1 / −1.1 |
+| gcd 1024-bit | −0.5 / −2.7 | 1.3 / 0.7 |
+| inverse mod 1024-bit | −1.6 / −1.0 | −1.0 / −1.1 |
+| divmod 1024 / 1024-bit | 0.8 / 0.8 | −1.2 / 0.9 |
+
+Flutter release build, Android emulator:
+
+| Check | Flutter, Android emulator |
+|---|---|
+| ctEquals 32 B | 1.3 / 0.5 / 0.3 |
+| baseline A/A: ctEquals 32 B | −0.2 / 1.2 / 0.9 |
+| control: early exit 32 B | 828 / 873 / 908 |
+| ctEquals 256 B | −2.3 / −1.7 / −0.8 |
+| baseline A/A: ctEquals 256 B | 0.5 / −0.5 / −2.0 |
+| control: early exit 256 B | 2 027 / 1 955 / 1 898 |
+| AES-128 block | 0.0 / 0.1 / 1.4 |
+| P-256 d·G | 1.0 / 0.2 / −0.6 |
+| P-256 checkPrivateKey | 0.7 / 0.1 / 1.1 |
+| control: early-exit is-zero | 329 / 349 / 356 |
+| ECDSA P-256 sign, nonce | −2.2 / 0.1 / −1.9 |
+| powSecret 1024-bit | 0.9 / −1.2 / 0.1 |
+| control: BigInt.modPow 1024-bit | −200 / −262 / −251 |
+| SHA-512 128 B | −1.3 / 2.6 / 1.3 |
+| Poly1305 64 B, key | 1.1 / −2.3 / −1.4 |
+| ML-KEM-768 decapsulate | 2.2 / 2.0 / −0.5 |
+| HMAC-SHA-256 64 B, key | 1.5 / −1.3 / −1.7 |
+| ChaCha20-Poly1305 64 B, key | 0.2 / −3.5 / −2.5 |
+| AES-256-GCM 64 B, key | −0.5 / 1.3 / 1.6 |
+| AES-256-GCM-SIV 64 B, key | 0.3 / 2.9 / 1.6 |
+| SHA3-256 128 B | 0.0 / −0.8 / 0.4 |
+| BLAKE2b-256 128 B | 1.0 / 0.7 / 0.4 |
+| Ed25519 sign, seed | 1.5 / 0.2 / −0.1 |
+| X25519, private key | −0.5 / 1.5 / 0.3 |
+| Ed448 sign, seed | −0.9 / −0.9 / 0.3 |
+| X448, private key | −0.6 / 1.8 / 0.8 |
+| CtModField.secret 1024-bit, modulus | −0.7 / −1.1 / −1.7 |
+| gcd 1024-bit | −0.9 / −2.0 / 0.6 |
+| inverse mod 1024-bit | 1.5 / 1.6 / −0.4 |
+| divmod 1024 / 1024-bit | 0.6 / −0.6 / 0.5 |
+
+How to read it:
+
+* The A/A baseline (identical inputs in both classes) reaches |t| of 14–33
+  in some AOT and dart2wasm rounds, at a mean difference of 0.3 ns: that
+  is the floor of the measurement at the nanosecond scale on this machine.
+  `ctEquals` and the P-256 key check stay within it (largest mean
+  difference 0.7 ns of 320 ns, 0.2%).
+* Everything else stays at |t| ≤ 5.5 in all runs, while every
+  variable-time control gives |t| in the tens to tens of thousands. The
+  few runs just above 4.5 do not repeat and change sign between runs
+  (Poly1305 under dart2js: −5.5 in Node, +5.3 in Chrome, |t| ≤ 2.4 in the
+  other three runs; a mean difference below 1%), which is what noise looks
+  like; a real dependence, such as the ones in the table below, gives the
+  same sign in every run.
+
+### What the measurements found before the fix
+
+The same checks on 1.0.0-dev.1 and on intermediate states of the fix
+(logs `result-2026-12-27-before.log`, `-step2.log`, `-step3.log`):
+
+| Check | Platform | t before | Cause |
+|---|---|---|---|
+| P-256 `checkPrivateKey` (31 leading zero bytes vs random) | dart2js | −16.7 / −76.2 | `>>` on a negative borrow: dart2js branches on the sign |
+| SHA-512, zero vs random block | VM (JIT) | −96 (probe; zero block 20% faster) | 64-bit words in a plain `List<int>` boxed |
+| SHA-512, zero vs random block | dart2js | −133 / −115 / −125 | 32-bit halves of 2^31 or more passed to rotation helpers that were not inlined: heap numbers in V8 |
+| Poly1305, key with r = 0 vs random | dart2js | 8.9 / 20.5 / 24.2 | limbs above 2^31 stored in a plain array |
+| AES-256-GCM-SIV, fixed vs random key | AOT | −12.3 / −4.6 / −1.7 | round keys in a `List<List<int>>`: AOT read the 64-bit planes through an interface call that boxes |
+| AES-256-GCM, fixed vs random key | AOT | −3.7 / −5.8 / −3.2 | the same |
+
+Each fix is in doc/CONSTANT_TIME.md as a rule; tool/ct_audit checks the
+dart2js output for rule 2 automatically.
+
 ## Result 2026.12.25
 
 Dart 3.14.5, Node 26.15.1, Intel Xeon E5-2680 v4. Three full rounds on

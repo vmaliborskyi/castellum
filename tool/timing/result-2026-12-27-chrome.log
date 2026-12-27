@@ -1,0 +1,141 @@
+######## round 1
+Chrome: Google Chrome 159.0.8154.112 
+== Chrome js
+crossOriginIsolated=true
+ctEquals 32 B                    n=94999 batch=64  class0=65.28 ns  class1=64.95 ns  t=1.16  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=55.40 ns  class1=55.68 ns  t=-1.09  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=51.66 ns  class1=9.33 ns  t=193.67  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=419.14 ns  class1=418.61 ns  t=1.51  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=402.77 ns  class1=402.70 ns  t=0.16  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=379.08 ns  class1=8.19 ns  t=1539.11  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=3.54 µs  class1=3.53 µs  t=1.01  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=15.598 ms  class1=15.584 ms  t=0.75  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=331.07 ns  class1=330.60 ns  t=0.42  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=48.29 ns  class1=23.66 ns  t=38.34  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=18.109 ms  class1=18.144 ms  t=-1.24  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=41.222 ms  class1=41.024 ms  t=3.28  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=5.51 µs  class1=159.590 ms  t=-661.69  DIFFERENCE
+SHA-512 128 B                    n=18999 batch=4  class0=10.74 µs  class1=10.70 µs  t=1.80  no difference detected
+Poly1305 64 B, key               n=18999 batch=4  class0=7.52 µs  class1=7.48 µs  t=2.38  no difference detected
+ML-KEM-768 decapsulate           n=1424 batch=1  class0=1.334 ms  class1=1.331 ms  t=0.71  no difference detected
+HMAC-SHA-256 64 B, key           n=18999 batch=4  class0=13.40 µs  class1=13.36 µs  t=1.74  no difference detected
+ChaCha20-Poly1305 64 B, key      n=18999 batch=4  class0=17.94 µs  class1=17.94 µs  t=-0.11  no difference detected
+AES-256-GCM 64 B, key            n=4749 batch=2  class0=74.77 µs  class1=74.64 µs  t=0.79  no difference detected
+AES-256-GCM-SIV 64 B, key        n=4750 batch=2  class0=136.72 µs  class1=136.77 µs  t=-0.19  no difference detected
+SHA3-256 128 B                   n=18999 batch=4  class0=20.33 µs  class1=20.34 µs  t=-0.48  no difference detected
+BLAKE2b-256 128 B                n=18999 batch=4  class0=10.80 µs  class1=10.81 µs  t=-0.18  no difference detected
+Ed25519 sign, seed               n=1424 batch=1  class0=18.753 ms  class1=18.742 ms  t=0.66  no difference detected
+X25519, private key              n=1424 batch=1  class0=7.247 ms  class1=7.282 ms  t=-4.68  DIFFERENCE
+Ed448 sign, seed                 n=569 batch=1  class0=95.692 ms  class1=95.573 ms  t=0.70  no difference detected
+X448, private key                n=569 batch=1  class0=35.003 ms  class1=35.026 ms  t=-0.62  no difference detected
+CtModField.secret 1024-bit, modulus n=569 batch=1  class0=883.58 µs  class1=880.59 µs  t=1.22  no difference detected
+gcd 1024-bit                     n=569 batch=1  class0=3.550 ms  class1=3.553 ms  t=-0.50  no difference detected
+inverse mod 1024-bit             n=569 batch=1  class0=3.621 ms  class1=3.630 ms  t=-1.63  no difference detected
+divmod 1024 / 1024-bit           n=569 batch=1  class0=493.33 µs  class1=490.34 µs  t=0.78  no difference detected
+sink=0
+CT-TIMING DONE
+== Chrome wasm
+crossOriginIsolated=true
+ctEquals 32 B                    n=94999 batch=64  class0=69.89 ns  class1=70.07 ns  t=-0.66  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=55.40 ns  class1=55.62 ns  t=-0.84  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=63.33 ns  class1=21.37 ns  t=166.67  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=414.02 ns  class1=413.96 ns  t=0.15  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=421.26 ns  class1=421.11 ns  t=0.39  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=374.16 ns  class1=9.41 ns  t=1228.66  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=2.72 µs  class1=2.72 µs  t=0.33  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=11.358 ms  class1=11.109 ms  t=1.44  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=813.26 ns  class1=810.93 ns  t=1.27  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=304.23 ns  class1=50.65 ns  t=251.69  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=9.822 ms  class1=9.853 ms  t=-1.69  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=5.650 ms  class1=5.648 ms  t=0.30  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=10.39 µs  class1=20.948 ms  t=-1100.38  DIFFERENCE
+SHA-512 128 B                    n=18999 batch=4  class0=3.82 µs  class1=3.81 µs  t=1.00  no difference detected
+Poly1305 64 B, key               n=18999 batch=4  class0=2.11 µs  class1=2.11 µs  t=0.67  no difference detected
+ML-KEM-768 decapsulate           n=1424 batch=1  class0=706.24 µs  class1=706.22 µs  t=0.06  no difference detected
+HMAC-SHA-256 64 B, key           n=18999 batch=4  class0=8.35 µs  class1=8.36 µs  t=-0.95  no difference detected
+ChaCha20-Poly1305 64 B, key      n=18999 batch=4  class0=6.77 µs  class1=6.78 µs  t=-0.21  no difference detected
+AES-256-GCM 64 B, key            n=4749 batch=2  class0=49.81 µs  class1=49.84 µs  t=-0.25  no difference detected
+AES-256-GCM-SIV 64 B, key        n=4750 batch=2  class0=97.72 µs  class1=97.04 µs  t=1.43  no difference detected
+SHA3-256 128 B                   n=18999 batch=4  class0=11.13 µs  class1=11.20 µs  t=-2.41  no difference detected
+BLAKE2b-256 128 B                n=18999 batch=4  class0=3.13 µs  class1=3.13 µs  t=0.15  no difference detected
+Ed25519 sign, seed               n=1424 batch=1  class0=9.550 ms  class1=9.553 ms  t=-0.08  no difference detected
+X25519, private key              n=1424 batch=1  class0=3.655 ms  class1=3.655 ms  t=0.04  no difference detected
+Ed448 sign, seed                 n=569 batch=1  class0=40.683 ms  class1=40.790 ms  t=-0.57  no difference detected
+X448, private key                n=569 batch=1  class0=15.940 ms  class1=15.938 ms  t=0.09  no difference detected
+CtModField.secret 1024-bit, modulus n=569 batch=1  class0=974.39 µs  class1=981.05 µs  t=-1.07  no difference detected
+gcd 1024-bit                     n=569 batch=1  class0=2.168 ms  class1=2.166 ms  t=1.28  no difference detected
+inverse mod 1024-bit             n=569 batch=1  class0=2.013 ms  class1=2.015 ms  t=-1.02  no difference detected
+divmod 1024 / 1024-bit           n=569 batch=1  class0=298.48 µs  class1=306.93 µs  t=-1.17  no difference detected
+sink=0
+CT-TIMING DONE
+######## round 2
+Chrome: Google Chrome 159.0.8154.112 
+== Chrome js
+crossOriginIsolated=true
+ctEquals 32 B                    n=94999 batch=64  class0=57.26 ns  class1=57.20 ns  t=0.25  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=54.51 ns  class1=54.64 ns  t=-0.51  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=73.97 ns  class1=13.97 ns  t=230.79  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=401.58 ns  class1=401.11 ns  t=1.21  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=391.36 ns  class1=391.35 ns  t=0.05  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=422.66 ns  class1=10.20 ns  t=813.81  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=3.50 µs  class1=3.50 µs  t=-1.38  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=14.855 ms  class1=14.889 ms  t=-2.11  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=418.09 ns  class1=419.20 ns  t=-0.84  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=52.63 ns  class1=26.78 ns  t=38.56  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=17.821 ms  class1=17.722 ms  t=1.08  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=42.160 ms  class1=41.742 ms  t=1.44  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=5.75 µs  class1=165.207 ms  t=-287.01  DIFFERENCE
+SHA-512 128 B                    n=18999 batch=4  class0=11.40 µs  class1=11.42 µs  t=-0.51  no difference detected
+Poly1305 64 B, key               n=18999 batch=4  class0=7.42 µs  class1=7.36 µs  t=5.35  DIFFERENCE
+ML-KEM-768 decapsulate           n=1424 batch=1  class0=1.338 ms  class1=1.337 ms  t=0.22  no difference detected
+HMAC-SHA-256 64 B, key           n=18999 batch=4  class0=14.24 µs  class1=14.34 µs  t=-2.33  no difference detected
+ChaCha20-Poly1305 64 B, key      n=18999 batch=4  class0=17.97 µs  class1=18.07 µs  t=-2.51  no difference detected
+AES-256-GCM 64 B, key            n=4749 batch=2  class0=74.12 µs  class1=74.02 µs  t=0.49  no difference detected
+AES-256-GCM-SIV 64 B, key        n=4750 batch=2  class0=138.64 µs  class1=138.66 µs  t=-0.07  no difference detected
+SHA3-256 128 B                   n=18999 batch=4  class0=20.05 µs  class1=20.04 µs  t=0.43  no difference detected
+BLAKE2b-256 128 B                n=18999 batch=4  class0=9.31 µs  class1=9.31 µs  t=-0.14  no difference detected
+Ed25519 sign, seed               n=1424 batch=1  class0=18.567 ms  class1=18.573 ms  t=-0.46  no difference detected
+X25519, private key              n=1424 batch=1  class0=7.175 ms  class1=7.163 ms  t=2.06  no difference detected
+Ed448 sign, seed                 n=569 batch=1  class0=96.011 ms  class1=96.542 ms  t=-2.15  no difference detected
+X448, private key                n=569 batch=1  class0=35.333 ms  class1=35.296 ms  t=0.36  no difference detected
+CtModField.secret 1024-bit, modulus n=569 batch=1  class0=874.13 µs  class1=872.95 µs  t=0.67  no difference detected
+gcd 1024-bit                     n=569 batch=1  class0=3.485 ms  class1=3.501 ms  t=-2.71  no difference detected
+inverse mod 1024-bit             n=569 batch=1  class0=3.658 ms  class1=3.663 ms  t=-0.97  no difference detected
+divmod 1024 / 1024-bit           n=569 batch=1  class0=485.91 µs  class1=483.12 µs  t=0.76  no difference detected
+sink=0
+CT-TIMING DONE
+== Chrome wasm
+crossOriginIsolated=true
+ctEquals 32 B                    n=94999 batch=64  class0=94.80 ns  class1=94.67 ns  t=0.40  no difference detected
+baseline A/A: ctEquals 32 B      n=95000 batch=64  class0=66.23 ns  class1=65.96 ns  t=0.91  no difference detected
+control: early exit 32 B         n=94999 batch=64  class0=73.61 ns  class1=24.44 ns  t=180.16  DIFFERENCE
+ctEquals 256 B                   n=94999 batch=64  class0=412.13 ns  class1=412.76 ns  t=-2.07  no difference detected
+baseline A/A: ctEquals 256 B     n=94999 batch=64  class0=413.72 ns  class1=414.05 ns  t=-1.05  no difference detected
+control: early exit 256 B        n=94999 batch=64  class0=364.91 ns  class1=9.08 ns  t=1559.98  DIFFERENCE
+AES-128 block                    n=18999 batch=16  class0=2.75 µs  class1=2.74 µs  t=0.96  no difference detected
+P-256 d·G                        n=1424 batch=1  class0=9.723 ms  class1=9.707 ms  t=1.07  no difference detected
+P-256 checkPrivateKey            n=94999 batch=16  class0=590.24 ns  class1=588.43 ns  t=1.32  no difference detected
+control: early-exit is-zero      n=94999 batch=16  class0=285.92 ns  class1=47.12 ns  t=242.18  DIFFERENCE
+ECDSA P-256 sign, nonce          n=1424 batch=1  class0=9.943 ms  class1=9.938 ms  t=0.16  no difference detected
+powSecret 1024-bit               n=569 batch=1  class0=5.699 ms  class1=5.705 ms  t=-0.84  no difference detected
+control: BigInt.modPow 1024-bit  n=569 batch=1  class0=10.48 µs  class1=21.626 ms  t=-653.80  DIFFERENCE
+SHA-512 128 B                    n=18999 batch=4  class0=3.82 µs  class1=3.81 µs  t=0.50  no difference detected
+Poly1305 64 B, key               n=18999 batch=4  class0=2.11 µs  class1=2.12 µs  t=-1.04  no difference detected
+ML-KEM-768 decapsulate           n=1424 batch=1  class0=742.35 µs  class1=739.97 µs  t=0.66  no difference detected
+HMAC-SHA-256 64 B, key           n=18999 batch=4  class0=8.33 µs  class1=8.31 µs  t=1.45  no difference detected
+ChaCha20-Poly1305 64 B, key      n=18999 batch=4  class0=6.80 µs  class1=6.80 µs  t=0.29  no difference detected
+AES-256-GCM 64 B, key            n=4749 batch=2  class0=48.92 µs  class1=49.04 µs  t=-1.67  no difference detected
+AES-256-GCM-SIV 64 B, key        n=4750 batch=2  class0=92.81 µs  class1=92.85 µs  t=-0.38  no difference detected
+SHA3-256 128 B                   n=18999 batch=4  class0=10.39 µs  class1=10.38 µs  t=0.37  no difference detected
+BLAKE2b-256 128 B                n=18999 batch=4  class0=3.13 µs  class1=3.16 µs  t=-2.07  no difference detected
+Ed25519 sign, seed               n=1424 batch=1  class0=10.384 ms  class1=10.349 ms  t=0.28  no difference detected
+X25519, private key              n=1424 batch=1  class0=3.829 ms  class1=3.801 ms  t=0.97  no difference detected
+Ed448 sign, seed                 n=569 batch=1  class0=43.209 ms  class1=43.475 ms  t=-0.49  no difference detected
+X448, private key                n=569 batch=1  class0=16.278 ms  class1=16.171 ms  t=2.51  no difference detected
+CtModField.secret 1024-bit, modulus n=569 batch=1  class0=996.40 µs  class1=1.003 ms  t=-1.06  no difference detected
+gcd 1024-bit                     n=569 batch=1  class0=2.199 ms  class1=2.197 ms  t=0.70  no difference detected
+inverse mod 1024-bit             n=569 batch=1  class0=2.061 ms  class1=2.065 ms  t=-1.08  no difference detected
+divmod 1024 / 1024-bit           n=569 batch=1  class0=265.66 µs  class1=264.24 µs  t=0.92  no difference detected
+sink=0
+CT-TIMING DONE
+FINALDONE
