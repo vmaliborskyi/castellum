@@ -15,15 +15,41 @@ in both classes) that shows how large |t| gets from the measurement alone.
 
 | Check | Class 0 | Class 1 | Control |
 |---|---|---|---|
-| `ctEquals`, 32 and 256 B | differs only in the last byte | differs only in the first byte | early-exit comparison |
+| `ctEquals`, 32 and 256 B | differs only in the last byte | differs only in the first byte | early-exit comparison; A/A baseline |
 | AES-128 block (fixed key) | all-zero plaintext | random plaintexts | — |
 | P-256 `publicKey` (d·G) | d = 1 | random d | — |
-| `powSecret`, 1024-bit modulus (the size of each CRT half of RSA-2048) | exponent 1, padded to full length | random exponents | `BigInt.modPow` |
+| P-256 `checkPrivateKey` (also run on every nonce) | d with 31 leading zero bytes | random d | early-exit is-zero |
+| ECDSA P-256 signing with a given nonce | k with 16 leading zero bytes | random k | — |
+| `powSecret`, 1024-bit modulus (one CRT half of RSA-2048) | exponent 1, padded | random exponents | `BigInt.modPow` |
+| SHA-512, SHA3-256, BLAKE2b-256, one 128-byte block | all zeros | random blocks | — |
+| Poly1305 over 64 B | key with r = 0 | random keys | — |
+| ML-KEM-768 decapsulation | the valid ciphertext | one byte changed (implicit rejection) | — |
+| HMAC-SHA-256, ChaCha20-Poly1305, AES-256-GCM, AES-256-GCM-SIV (64 B) | one fixed random key | random keys | — |
+| Ed25519 / Ed448 signing, X25519 / X448 | one fixed random key | random keys | — |
+| `CtModField.secret`, gcd, modular inverse, division (1024-bit; RSA key generation and key checks) | one fixed random input | random inputs | — |
 
 `run_all.sh` runs the same file on the VM (JIT), AOT, dart2js and
 dart2wasm, the last two in Node (where the clock is `performance.now()`):
 
     tool/timing/run_all.sh 1 dart node
+
+`browser/run_chrome.sh` runs the dart2js and dart2wasm builds in headless
+Chrome from a local server with COOP/COEP headers (cross-origin isolated,
+so `performance.now()` has its finest resolution):
+
+    tool/timing/browser/run_chrome.sh dart google-chrome
+
+`flutter_app` runs the checks in a Flutter release build (AOT with the
+phone's settings: compressed pointers, where small integers are 31-bit);
+results go to the screen and to logcat (tag `flutter`). Build it with
+Flutter after copying `ct_timing.dart`, `clock_io.dart` and `clock_js.dart`
+into `flutter_app/lib/timing/` (`flutter create --platforms android .`
+first).
+
+Fixed-vs-random (dudect's original design) catches more than zero-vs-random:
+a fixed input is the same every time, so any branch on it is predicted and
+any value it boxes is boxed the same way; random inputs are not. That is how
+the boxed 64-bit lanes of AES on the VM were found (2026.12.27).
 
 The result is evidence, not a proof: it says no difference was detected
 on this machine at this number of measurements.
