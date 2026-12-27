@@ -1,6 +1,9 @@
 include: package:lints/recommended.yaml
 
 analyzer:
+  exclude:
+    # A Flutter app with its own pubspec, built on a machine with Flutter.
+    - tool/timing/flutter_app/**
   errors:
     constant_identifier_names: ignore
     file_names: ignore # these should be fixed

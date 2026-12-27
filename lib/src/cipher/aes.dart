@@ -44,6 +44,8 @@ const int _nib = 0x000f * _rep;
 
 List<int> _planes() => wideInt ? Int64List(8) : Uint32List(8);
 
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 void _sub(List<int> p) =>
     wideInt ? sbox64(p as Int64List) : sbox(p as Uint32List);
 
@@ -143,6 +145,8 @@ final class Aes {
     }
   }
 
+  @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static void _addRoundKey(List<int> p, List<int> k) {
     for (var i = 0; i < 8; i++) {
       p[i] ^= k[i];
@@ -151,6 +155,8 @@ final class Aes {
 
   // Row r (bits 4r .. 4r+3) rotated so that column c takes column
   // (c + r) mod 4 (ShiftRows), or the other way (InvShiftRows).
+  @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static int _shiftRows(int w, bool inverse) {
     var out = w & _nib;
     for (var r = 1; r < 4; r++) {
@@ -162,10 +168,14 @@ final class Aes {
   }
 
   // Row r takes row r + n (mod 4), n = 1, 2, 3, in each lane.
+  @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static int _rows(int w, int n) =>
       ((w >>> (4 * n)) & _lo[n]) | ((w << (16 - 4 * n)) & _hi[n]);
 
   // Multiplication by x in GF(2^8) mod x^8 + x^4 + x^3 + x + 1, on planes.
+  @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   static void _xtime(List<int> x) {
     final hi = x[7];
     x[7] = x[6];

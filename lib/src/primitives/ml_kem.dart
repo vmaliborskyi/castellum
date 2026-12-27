@@ -28,26 +28,36 @@ const bool _wide = 9007199254740992 + 1 != 9007199254740992;
 
 // floor(x / 2^26) and floor(x / 2^32) for 0 <= x < 2^53, exact everywhere
 // (multiplication by a power of two is exact in floating point).
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _shr26(int x) => _wide ? x >> 26 : (x * (1 / 67108864)).floor();
 int _shr32(int x) => _wide ? x >> 32 : (x * (1 / 4294967296)).floor();
 
 // x - q if x >= q (x < 2q), without branching.
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _csub(int x) {
   final d = x - _q;
   return d + _q * ctIsNegative(d);
 }
 
 // x mod q for 0 <= x < 2^24 (Barrett; r in [0, 4049] before _csub).
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _reduce(int x) => _csub(x - _shr26(x * 20158) * _q);
 
 int _mul(int a, int b) => _reduce(a * b);
 
 // round(2^d * x / q) mod 2^d for 0 <= x < q, d <= 11, by multiplication
 // (checked exhaustively for d = 1, 4, 5, 10, 11).
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _compress(int x, int d) =>
     _shr32(((x << d) + 1664) * 1290168) & ((1 << d) - 1);
 
 // round(q * y / 2^d); y is public (ciphertext).
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _decompress(int y, int d) => (_q * y + (1 << (d - 1))) >> d;
 
 const _zetas = <int>[

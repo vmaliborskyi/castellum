@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>ct_timing dart2wasm</title>
+<script type="module">
+console.log('crossOriginIsolated=' + crossOriginIsolated);
+const m = await import('./ct.mjs');
+const app = await m.compile(await (await fetch('ct.wasm')).arrayBuffer());
+const inst = await app.instantiate({});
+inst.invokeMain('1');
+console.log('CT-TIMING DONE');
+</script>

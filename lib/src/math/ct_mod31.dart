@@ -21,7 +21,9 @@ const int _mask = _base - 1;
 /// The modulus' field in 31-bit limbs; values are converted in and out as
 /// little-endian bytes of their canonical value.
 final class CtMod31 {
-  final BigInt modulus;
+  /// The modulus when the field was made from a BigInt; null for
+  /// [CtMod31.secret].
+  final BigInt? modulus;
   final int limbs;
   final Int64List _m;
   final int _mInv;
@@ -48,6 +50,48 @@ final class CtMod31 {
       _toLimbs((r * r) % modulus, limbs),
       _toLimbs(r % modulus, limbs),
     );
+  }
+
+  /// The field of a secret modulus [mLE] (little-endian bytes), set up
+  /// without BigInt in constant time for a given length: [pow2LE] gives
+  /// 2^k mod m as little-endian bytes ([CtModField.pow2ModLE]), and
+  /// −m^-1 mod 2^31 comes from Newton's iteration.
+  factory CtMod31.secret(Uint8List mLE, Uint8List Function(int k) pow2LE) {
+    final limbs = (8 * mLE.length + 1 + _bits - 1) ~/ _bits; // public
+    final m = _pack(mLE, limbs);
+    final m0 = m[0];
+    var y = m0; // y·m0 ≡ 1 mod 8; each step doubles the correct bits
+    for (var i = 0; i < 4; i++) {
+      y = (y * ((2 - ((m0 * y) & _mask)) & _mask)) & _mask;
+    }
+    final one = pow2LE(_bits * limbs), r2 = pow2LE(2 * _bits * limbs);
+    final f = CtMod31._(
+      null,
+      limbs,
+      m,
+      (-y) & _mask,
+      _pack(r2, limbs),
+      _pack(one, limbs),
+    );
+    one.fillRange(0, one.length, 0);
+    r2.fillRange(0, r2.length, 0);
+    return f;
+  }
+
+  // Little-endian bytes into 31-bit limbs (no conversion to Montgomery
+  // form); the same steps for every value of a given length.
+  static Int64List _pack(List<int> bytes, int limbs) {
+    final raw = Int64List(limbs);
+    for (var i = 0; i < bytes.length; i++) {
+      final bit = 8 * i;
+      final limb = bit ~/ _bits, off = bit - limb * _bits;
+      final v = bytes[i] & 0xff;
+      raw[limb] |= (v << off) & _mask;
+      if (off > _bits - 8 && limb + 1 < limbs) {
+        raw[limb + 1] |= v >> (_bits - off);
+      }
+    }
+    return raw;
   }
 
   static Int64List _toLimbs(BigInt x, int n) {

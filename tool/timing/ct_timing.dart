@@ -56,6 +56,7 @@ import 'package:castellum/src/foundation/bytes.dart';
 import 'package:castellum/src/hash/sha256.dart';
 import 'package:castellum/src/hash/sha512.dart';
 import 'package:castellum/src/math/ct_mod.dart';
+import 'package:castellum/src/math/ct_nat.dart';
 import 'package:castellum/src/primitives/ml_kem.dart';
 
 import 'clock_io.dart' if (dart.library.js_interop) 'clock_js.dart';
@@ -389,11 +390,11 @@ void main(List<String> args) {
     warmup: 50,
   );
 
-  // Secret keys of the other primitives: an all-zero key (or seed) vs
-  // random keys. Zero values are the classic fast path of engines and of
-  // variable-time code (small numbers, no carries).
+  // Secret keys of the other primitives: one fixed random key vs random
+  // keys (dudect's fixed-vs-random: a branch or a boxed value that depends
+  // on the key shows up as the fixed key being predicted or cached).
   List<Object> keys(int n) => [for (var i = 0; i < 64; i++) randomBytes(n)];
-  final kb32 = Uint8List(32);
+  final kb32 = Uint8List(32), fixed32 = randomBytes(32);
   void putKey(Object x) => kb32.setAll(0, x as List<int>);
   final msg64 = randomBytes(64);
   final nonce12 = randomBytes(12);
@@ -401,7 +402,7 @@ void main(List<String> args) {
     'HMAC-SHA-256 64 B, key',
     putKey,
     () => sink += Hmac(Sha256.sha256, kb32).mac(msg64)[0],
-    Uint8List(32),
+    fixed32,
     keys(32),
     n(20000),
     4,
@@ -411,7 +412,7 @@ void main(List<String> args) {
     'ChaCha20-Poly1305 64 B, key',
     putKey,
     () => sink += chacha20Poly1305Seal(kb32, nonce12, msg64)[0],
-    Uint8List(32),
+    fixed32,
     keys(32),
     n(20000),
     4,
@@ -421,7 +422,7 @@ void main(List<String> args) {
     'AES-256-GCM 64 B, key',
     putKey,
     () => sink += AesGcm(kb32).encrypt(nonce12, msg64)[0],
-    Uint8List(32),
+    fixed32,
     keys(32),
     n(5000),
     2,
@@ -431,7 +432,7 @@ void main(List<String> args) {
     'AES-256-GCM-SIV 64 B, key',
     putKey,
     () => sink += AesGcmSiv(kb32).encrypt(nonce12, msg64)[0],
-    Uint8List(32),
+    fixed32,
     keys(32),
     n(5000),
     2,
@@ -461,7 +462,7 @@ void main(List<String> args) {
     'Ed25519 sign, seed',
     putKey,
     () => sink += Ed25519.instance.sign(kb32, msg64)[0],
-    Uint8List(32),
+    fixed32,
     keys(32),
     n(1500),
     1,
@@ -472,7 +473,7 @@ void main(List<String> args) {
     'X25519, private key',
     putKey,
     () => sink += X25519.instance.sharedSecret(kb32, peer25519)[0],
-    Uint8List(32),
+    fixed32,
     keys(32),
     n(1500),
     1,
@@ -483,7 +484,7 @@ void main(List<String> args) {
     'Ed448 sign, seed',
     (x) => kb57.setAll(0, x as List<int>),
     () => sink += Ed448.instance.sign(kb57, msg64)[0],
-    Uint8List(57),
+    randomBytes(57),
     keys(57),
     n(600),
     1,
@@ -494,8 +495,73 @@ void main(List<String> args) {
     'X448, private key',
     (x) => kb56.setAll(0, x as List<int>),
     () => sink += X448.instance.sharedSecret(kb56, peer448)[0],
-    Uint8List(56),
+    randomBytes(56),
     keys(56),
+    n(600),
+    1,
+    warmup: 20,
+  );
+
+  // RSA without BigInt on secrets (key generation and key checks): the
+  // fixed-length building blocks on 1024-bit values (one prime of RSA-2048),
+  // a fixed random input vs random inputs.
+  Uint8List odd128() => randomBytes(128)
+    ..[0] |= 0xc0
+    ..[127] |= 1;
+  final modFixed = odd128();
+  final mods = <Object>[for (var i = 0; i < 32; i++) odd128()];
+  final mb = Uint8List(128);
+  measure(
+    'CtModField.secret 1024-bit, modulus',
+    (x) => mb.setAll(0, x as List<int>),
+    () => sink += CtModField.secret(mb).one()[0],
+    modFixed,
+    mods,
+    n(600),
+    1,
+    warmup: 20,
+  );
+  final l = natLimbs(128);
+  final na = Int32List(l), nb = Int32List(l);
+  void putPair(Object x) {
+    final b = x as List<int>;
+    na.setAll(0, natFromBytesBE(b.sublist(0, 128), l));
+    nb.setAll(0, natFromBytesBE(b.sublist(128), l));
+  }
+
+  List<int> pair() => [...odd128(), ...odd128()];
+  final pairFixed = pair();
+  final pairs = <Object>[for (var i = 0; i < 32; i++) pair()];
+  measure(
+    'gcd 1024-bit',
+    putPair,
+    () => sink += natGcd(na, nb)[0],
+    pairFixed,
+    pairs,
+    n(600),
+    1,
+    warmup: 20,
+  );
+  measure(
+    'inverse mod 1024-bit',
+    putPair,
+    () => sink += natModInverse(na, nb).$1[0],
+    pairFixed,
+    pairs,
+    n(600),
+    1,
+    warmup: 20,
+  );
+  final quo = Int32List(l), rem = Int32List(l);
+  measure(
+    'divmod 1024 / 1024-bit',
+    putPair,
+    () {
+      natDivMod(quo, rem, na, nb);
+      sink += rem[0];
+    },
+    pairFixed,
+    pairs,
     n(600),
     1,
     warmup: 20,

@@ -15,9 +15,16 @@
 /// * Key generation: FIPS 186-5, A.1.3 (random probable primes) with the
 ///   Miller–Rabin rounds of Table B.1 for error probability 2^-112 or less,
 ///   e = 65537, |p − q| > 2^(nlen/2 − 100), d > 2^(nlen/2).
+/// * No BigInt on secret values: the checks of a private key, d, the CRT
+///   values, and every step of key generation (bounds, trial division,
+///   gcd(c − 1, e), Miller–Rabin, λ(n)) work on fixed-length numbers in
+///   constant time (ct_nat.dart, [CtModField.secret]). A candidate that is
+///   refused is discarded, so only the number of tries can be seen.
 ///
-/// BigInt is used only for public values and at the boundary (keys come in
-/// and go out as integers); it is not constant time.
+/// BigInt is used for public values and at the boundary: keys come in and
+/// go out as integers, and converting a secret BigInt to bytes of its
+/// length reveals nothing beyond that length, which the key encoding shows
+/// anyway.
 library;
 
 import 'dart:typed_data';
@@ -27,6 +34,7 @@ import '../foundation/bytes.dart';
 import '../foundation/os_random.dart';
 import '../keys/key_types.dart';
 import '../math/ct_mod.dart';
+import '../math/ct_nat.dart';
 
 /// An invalid RSA key or input.
 final class RsaException implements Exception {
@@ -94,40 +102,126 @@ final class RsaPrivateKey implements PrivateKeyData {
     required this.dq,
     required this.qinv,
   }) {
-    final one = BigInt.one;
-    if (p <= one || q <= one || p.isEven || q.isEven || p * q != n) {
-      throw const RsaException('RSA key: n is not p·q');
-    }
-    if (p == q) throw const RsaException('RSA key: p = q');
-    publicKey; // checks n and e
-    final p1 = p - one, q1 = q - one;
-    final lambda = p1 * q1 ~/ p1.gcd(q1);
-    if (d <= one || d >= n || (e * d) % lambda != one) {
-      throw const RsaException('RSA key: e·d is not 1 modulo λ(n)');
-    }
-    if (dp != d % p1 || dq != d % q1) {
-      throw const RsaException('RSA key: wrong CRT exponents');
-    }
-    if (qinv <= BigInt.zero || qinv >= p || (qinv * q) % p != one) {
-      throw const RsaException('RSA key: wrong CRT coefficient');
+    publicKey; // checks n and e (public)
+    switch (_check()) {
+      case 1:
+        throw const RsaException('RSA key: n is not p·q');
+      case 2:
+        throw const RsaException('RSA key: p = q');
+      case 3:
+        throw const RsaException('RSA key: e·d is not 1 modulo λ(n)');
+      case 4:
+        throw const RsaException('RSA key: wrong CRT exponents');
+      case 5:
+        throw const RsaException('RSA key: wrong CRT coefficient');
     }
   }
 
-  /// The key with d from λ(n) and the CRT values computed from p, q, e.
+  // All checks on fixed-length numbers of the length of n, computed in
+  // full before the first failure is reported: 0 if the key is consistent,
+  // else the number of the first failed check (only an invalid key learns
+  // which).
+  int _check() {
+    final k = (n.bitLength + 7) >> 3; // public
+    final l = natLimbs(k);
+    // p, q and the CRT values in containers of the primes' length (public:
+    // the lengths of the stored integers), d and n in that of n.
+    final kp =
+        ((p.bitLength > q.bitLength ? p.bitLength : q.bitLength) + 7) >> 3;
+    final lh = natLimbs(kp < k ? kp : k);
+    final lenH = 3 * lh;
+    Int32List v(BigInt x, int limbs, int bytes) {
+      if (x.isNegative || x.bitLength > 8 * bytes) {
+        return Int32List(limbs); // zero: makes the checks fail
+      }
+      return natFromBytesBE(bigIntToBytes(x, bytes), limbs);
+    }
+
+    final nn = v(n, l, k), ee = v(e, l, k), dd = v(d, l, k);
+    final pp = v(p, lh, lenH), qq = v(q, lh, lenH);
+    final dP = v(dp, lh, lenH), dQ = v(dq, lh, lenH), qi = v(qinv, lh, lenH);
+    // e is public: in the primes' containers when it fits, else in n's.
+    final eh = e.bitLength <= 8 * lenH ? v(e, lh, lenH) : ee;
+    Int32List small(int x, int limbs) => Int32List(limbs)..[0] = x;
+    final p1 = Int32List(lh), q1 = Int32List(lh);
+    natSub(p1, pp, small(1, lh));
+    natSub(q1, qq, small(1, lh));
+    // n = p·q, p and q odd and at least 3
+    final pq = Int32List(2 * lh);
+    natMul(pq, pp, qq);
+    final okN =
+        natEquals(natResize(pq, 2 * l), natResize(nn, 2 * l)) &
+        pp[0] &
+        qq[0] &
+        (1 - natLess(pp, small(3, lh))) &
+        (1 - natLess(qq, small(3, lh)));
+    final okDistinct = 1 - natEquals(pp, qq);
+    // a·b mod m == 1
+    int productIsOne(Int32List a, Int32List b, Int32List m) {
+      final ab = Int32List(a.length + b.length);
+      final quo = Int32List(ab.length), rem = Int32List(m.length);
+      natMul(ab, a, b);
+      natDivMod(quo, rem, ab, m);
+      final r = natEquals(rem, small(1, m.length));
+      natWipe([ab, quo, rem]);
+      return r;
+    }
+
+    // λ(n) = (p − 1)(q − 1) / gcd(p − 1, q − 1), in containers of 2·lh
+    final phi = Int32List(2 * lh), lam = Int32List(2 * lh), r = Int32List(lh);
+    natMul(phi, p1, q1);
+    final g = natGcd(p1, q1);
+    natDivMod(lam, r, phi, g);
+    final dl = natResize(dd, 2 * lh);
+    final okD =
+        natLess(small(1, l), dd) &
+        natLess(dd, nn) &
+        natEquals(natResize(dl, l), dd) &
+        productIsOne(eh, dl, lam);
+    final okCrt =
+        natLess(dP, p1) &
+        natLess(dQ, q1) &
+        productIsOne(eh, dP, p1) &
+        productIsOne(eh, dQ, q1);
+    final okQinv =
+        (1 - natIsZero(qi)) & natLess(qi, pp) & productIsOne(qi, qq, pp);
+    natWipe([pp, qq, dd, dP, dQ, qi, p1, q1, pq, phi, lam, r, g, dl, eh, ee]);
+    if (okN != 1) return 1;
+    if (okDistinct != 1) return 2;
+    if (okD != 1) return 3;
+    if (okCrt != 1) return 4;
+    if (okQinv != 1) return 5;
+    return 0;
+  }
+
+  /// The key with d from λ(n) and the CRT values computed from p, q, e,
+  /// in constant time on fixed-length numbers (e is public; it must be odd
+  /// and coprime to p − 1 and q − 1).
   factory RsaPrivateKey.fromPrimes(BigInt p, BigInt q, BigInt e) {
-    final one = BigInt.one;
-    final p1 = p - one, q1 = q - one;
-    final lambda = p1 * q1 ~/ p1.gcd(q1);
-    final d = e.modInverse(lambda);
+    if (e.isEven || e < BigInt.from(3)) {
+      throw const RsaException('RSA public exponent out of range');
+    }
+    if (p.isNegative || q.isNegative) {
+      throw const RsaException('RSA key: n is not p·q');
+    }
+    final lp = (p.bitLength + 7) >> 3, lq = (q.bitLength + 7) >> 3;
+    final len = lp > lq ? lp : lq;
+    final pB = bigIntToBytes(p, len), qB = bigIntToBytes(q, len);
+    final parts = _keyParts(pB, qB, e);
+    zeroize(pB);
+    zeroize(qB);
+    if (parts == null) {
+      throw const RsaException('RSA key: e is not invertible modulo λ(n)');
+    }
     return RsaPrivateKey(
-      n: p * q,
+      n: bigIntFromBytes(parts.n),
       e: e,
-      d: d,
+      d: bigIntFromBytes(parts.d),
       p: p,
       q: q,
-      dp: d % p1,
-      dq: d % q1,
-      qinv: q.modInverse(p),
+      dp: bigIntFromBytes(parts.dp),
+      dq: bigIntFromBytes(parts.dq),
+      qinv: bigIntFromBytes(parts.qinv),
     );
   }
 
@@ -136,8 +230,20 @@ final class RsaPrivateKey implements PrivateKeyData {
   int get bits => n.bitLength;
   int get length => publicKey.length;
 
-  late final CtModField _fp = CtModField(p), _fq = CtModField(q);
+  // The secret parts as fixed-length big-endian bytes, made once at the
+  // boundary; every operation works on these, never on the BigInts.
   late final int _lp = (p.bitLength + 7) >> 3, _lq = (q.bitLength + 7) >> 3;
+  late final Uint8List _pB = bigIntToBytes(p, _lp), _qB = bigIntToBytes(q, _lq);
+  late final Uint8List _dpB = bigIntToBytes(dp, _lp);
+  late final Uint8List _dqB = bigIntToBytes(dq, _lq);
+  late final Uint8List _qinvB = bigIntToBytes(qinv, _lp);
+  late final Uint8List _p1B = _minusOne(_pB), _q1B = _minusOne(_qB);
+  late final CtModField _fp = CtModField.secret(_pB);
+  late final CtModField _fq = CtModField.secret(_qB);
+
+  // x − 1 for odd x, as bytes of the same length.
+  static Uint8List _minusOne(Uint8List x) =>
+      Uint8List.fromList(x)..[x.length - 1] &= 0xfe;
 
   /// RSADP / RSASP1 (RFC 8017, 5.1.2 and 5.2.1): x^d mod n for x of exactly
   /// [length] bytes with x < n; throws [RsaException] otherwise.
@@ -146,19 +252,19 @@ final class RsaPrivateKey implements PrivateKeyData {
     if (x.length != k || bigIntFromBytes(x) >= n) {
       throw const RsaException('RSA input out of range');
     }
-    final mp = _half(_fp, _lp, p, x, bigIntToBytes(dp, _lp));
-    final mq = _half(_fq, _lq, q, x, bigIntToBytes(dq, _lq));
+    final mp = _half(_fp, _lp, _p1B, x, Uint8List.fromList(_dpB));
+    final mq = _half(_fq, _lq, _q1B, x, Uint8List.fromList(_dqB));
     // h = qinv·(mp − mq) mod p, m = mq + q·h (RFC 8017, 5.1.2 2.b).
     final fp = _fp;
     final mqp = fp.fromBytesBE(_fq.toBytesBE(mq, _lq));
     final h = fp.zero();
     fp.sub(h, mp, mqp);
-    final qi = fp.fromBytesBE(bigIntToBytes(qinv, _lp));
+    final qi = fp.fromBytesBE(_qinvB);
     fp.mul(h, h, qi);
     final fn = publicKey._fn;
     final m = fn.fromBytesBE(_fq.toBytesBE(mq, _lq));
     final t = fn.fromBytesBE(fp.toBytesBE(h, _lp));
-    final qn = fn.fromBigInt(q);
+    final qn = fn.fromBytesBE(_qB);
     fn.mul(t, t, qn);
     fn.add(m, m, t);
     // Check with the public exponent before releasing anything.
@@ -181,7 +287,7 @@ final class RsaPrivateKey implements PrivateKeyData {
   Int32List _half(
     CtModField f,
     int len,
-    BigInt prime,
+    Uint8List primeMinus1,
     List<int> x,
     Uint8List dP,
   ) {
@@ -197,7 +303,7 @@ final class RsaPrivateKey implements PrivateKeyData {
     f.pow(re, r, e);
     final blinded = f.zero();
     f.mul(blinded, xp, re);
-    final exp = _blindExponent(dP, bigIntToBytes(prime - BigInt.one, len));
+    final exp = _blindExponent(dP, primeMinus1);
     final y = f.zero();
     f.powSecret(y, blinded, exp);
     final ri = f.zero();
@@ -249,6 +355,90 @@ final class RsaPrivateKey implements PrivateKeyData {
   }
 }
 
+// ------------------------------------------------------------ key parts
+
+// n, d, dp, dq, qinv of a key as big-endian bytes (n: 2·len, the others
+// len or 2·len), computed from p and q of len bytes and a public odd e.
+typedef _Parts = ({
+  Uint8List n,
+  Uint8List d,
+  Uint8List dp,
+  Uint8List dq,
+  Uint8List qinv,
+});
+
+// The key values from the primes, in constant time on fixed-length numbers
+// (ct_nat.dart): λ(n) by a fixed-step gcd and division, the inverses of the
+// public e modulo p − 1, q − 1 and λ(n) by d = (1 + k·m) / e with
+// k = −m^-1 mod e, and q^-1 mod p by a fixed-step binary inversion. Null
+// when e is not invertible (gcd(e, p − 1) or gcd(e, q − 1) is not 1), which
+// is all that a failure reveals.
+_Parts? _keyParts(Uint8List pB, Uint8List qB, BigInt e) {
+  final len = pB.length;
+  final l = natLimbs(len);
+  final pp = natFromBytesBE(pB, l), qq = natFromBytesBE(qB, l);
+  final one = Int32List(l)..[0] = 1;
+  final p1 = Int32List(l), q1 = Int32List(l);
+  natSub(p1, pp, one);
+  natSub(q1, qq, one);
+  final eLen = (e.bitLength + 7) >> 3;
+  final ee = natFromBytesBE(bigIntToBytes(e, eLen), natLimbs(eLen));
+  final (dp, okP) = _inverseOfPublic(ee, p1);
+  final (dq, okQ) = _inverseOfPublic(ee, q1);
+  // λ = (p − 1)(q − 1) / gcd(p − 1, q − 1)
+  final phi = Int32List(2 * l), lam = Int32List(2 * l), r = Int32List(l);
+  natMul(phi, p1, q1);
+  final g = natGcd(p1, q1);
+  natDivMod(lam, r, phi, g);
+  final (d, okD) = _inverseOfPublic(ee, lam);
+  // qinv = q^-1 mod p
+  final qq2 = natResize(qq, 2 * l),
+      quo = Int32List(2 * l),
+      qModP = Int32List(l);
+  natDivMod(quo, qModP, qq2, pp);
+  final (qinv, okI) = natModInverse(qModP, pp);
+  final nn = Int32List(2 * l);
+  natMul(nn, pp, qq);
+  final ok = okP & okQ & okD & okI;
+  final out = (
+    n: natToBytesBE(nn, 2 * len),
+    d: natToBytesBE(d, 2 * len),
+    dp: natToBytesBE(dp, len),
+    dq: natToBytesBE(dq, len),
+    qinv: natToBytesBE(qinv, len),
+  );
+  natWipe([pp, qq, p1, q1, phi, lam, r, g, d, dp, dq, qq2, quo, qModP, qinv]);
+  if (ok != 1) {
+    for (final b in [out.d, out.dp, out.dq, out.qinv]) {
+      zeroize(b);
+    }
+    return null;
+  }
+  return out;
+}
+
+// e^-1 mod m for a public odd e and a secret m (m > e is not required):
+// with r = m mod e and k = −r^-1 mod e, e·d = 1 + k·m, so
+// d = (1 + k·m) / e is an exact division and d < m. Constant time for the
+// lengths; returns 0 as the flag when gcd(e, m) != 1.
+(Int32List, int) _inverseOfPublic(Int32List e, Int32List m) {
+  final le = e.length, lm = m.length;
+  final quo = Int32List(lm), r = Int32List(le);
+  natDivMod(quo, r, m, e);
+  final (ri, ok) = natModInverse(r, e);
+  final k = Int32List(le);
+  natSub(k, e, ri); // in 1 .. e − 1 when ok
+  final km = Int32List(le + lm);
+  natMul(km, k, m);
+  final oneW = Int32List(le + lm)..[0] = 1;
+  natAdd(km, km, oneW);
+  final d = Int32List(le + lm), rem = Int32List(le);
+  natDivMod(d, rem, km, e);
+  final out = natResize(d, lm);
+  natWipe([quo, r, ri, k, km, d, rem]);
+  return (out, ok);
+}
+
 // ------------------------------------------------------------ generation
 
 /// A new RSA key of [bits] (2048, 3072 or 4096) with e = 65537, by
@@ -263,17 +453,46 @@ RsaPrivateKey generateRsaKey(int bits, {RandomBytes? random}) {
   // Table B.1: 1024-bit primes 5 rounds (2^-112), 1536-bit 4 (2^-128),
   // 2048-bit 4 (2^-144).
   final rounds = half == 1024 ? 5 : 4;
-  final p = _prime(half, e, rnd, rounds, null);
-  final q = _prime(half, e, rnd, rounds, p);
-  final key = RsaPrivateKey.fromPrimes(p, q, e);
-  if (key.d.bitLength <= half) {
-    // FIPS 186-5, A.1.1: d > 2^(nlen/2); practically never happens.
+  final bound = _boundBytes(half);
+  final pB = _prime(half, e, rnd, rounds, null, bound);
+  final qB = _prime(half, e, rnd, rounds, pB, bound);
+  final parts = _keyParts(pB, qB, e);
+  if (parts == null) {
+    // gcd(p − 1, e) = 1 was checked for each prime; not reached.
+    throw StateError('RSA key generation failed');
+  }
+  // FIPS 186-5, A.1.1: d > 2^(nlen/2); practically never fails. The
+  // comparison is on fixed-length bytes; a refusal starts over.
+  final dNat = natFromBytesBE(parts.d, natLimbs(parts.d.length));
+  final limit = natFromBytesBE(
+    bigIntToBytes(BigInt.one << half, parts.d.length),
+    natLimbs(parts.d.length),
+  );
+  final dBig = natLess(limit, dNat);
+  natWipe([dNat]);
+  if (dBig != 1) {
+    for (final b in [pB, qB, parts.d, parts.dp, parts.dq, parts.qinv]) {
+      zeroize(b);
+    }
     return generateRsaKey(bits, random: random);
+  }
+  final key = RsaPrivateKey(
+    n: bigIntFromBytes(parts.n),
+    e: e,
+    d: bigIntFromBytes(parts.d),
+    p: bigIntFromBytes(pB),
+    q: bigIntFromBytes(qB),
+    dp: bigIntFromBytes(parts.dp),
+    dq: bigIntFromBytes(parts.dq),
+    qinv: bigIntFromBytes(parts.qinv),
+  );
+  for (final b in [pB, qB, parts.d, parts.dp, parts.dq, parts.qinv]) {
+    zeroize(b);
   }
   return key;
 }
 
-// sqrt(2)·2^(half−1) as an integer bound (floor), computed exactly.
+// sqrt(2)·2^(half−1) as an integer bound (floor), computed exactly. Public.
 BigInt _lowerBound(int half) {
   // floor(sqrt(2^(2·half − 1)))
   final target = BigInt.one << (2 * half - 1);
@@ -286,6 +505,8 @@ BigInt _lowerBound(int half) {
   }
   return x;
 }
+
+Uint8List _boundBytes(int half) => bigIntToBytes(_lowerBound(half), half ~/ 8);
 
 final List<int> _smallPrimes = () {
   final sieve = List<bool>.filled(2048, true);
@@ -300,98 +521,187 @@ final List<int> _smallPrimes = () {
   return out;
 }();
 
-BigInt _prime(int half, BigInt e, RandomBytes rnd, int rounds, BigInt? p) {
-  final bound = _lowerBound(half);
+// The small primes in groups whose product is below 2^22, so that one
+// pass over the candidate gives its remainder modulo the whole group.
+final List<(int, List<int>)> _primeGroups = () {
+  final out = <(int, List<int>)>[];
+  var prod = 1, group = <int>[];
+  for (final s in _smallPrimes) {
+    if (prod * s >= 1 << 22) {
+      out.add((prod, group));
+      prod = 1;
+      group = <int>[];
+    }
+    prod *= s;
+    group.add(s);
+  }
+  out.add((prod, group));
+  return out;
+}();
+
+Uint8List _prime(
+  int half,
+  BigInt e,
+  RandomBytes rnd,
+  int rounds,
+  Uint8List? p,
+  Uint8List bound,
+) {
   final bytes = half ~/ 8;
   final limit = 5 * 2 * half * (p == null ? 1 : 2);
   for (var i = 0; i < limit; i++) {
     final b = rnd.nextBytes(bytes);
     b[0] |= 0xc0; // the two most significant bits (A.1.3 4.2.1)
     b[bytes - 1] |= 1;
-    final c = bigIntFromBytes(b);
+    if (_candidate(b, half, e, p, bound, rounds, rnd)) return b;
     zeroize(b);
-    if (_candidate(c, half, e, p, bound, rounds, rnd)) return c;
   }
   throw StateError('RSA prime generation failed');
 }
 
 // A.1.3 steps 4.4–4.6 (p) and 5.4–5.7 (q, with [p] given): the bound
 // √2·2^(half−1), the distance from p, gcd(c − 1, e) = 1, then trial
-// division and Miller–Rabin.
+// division and Miller–Rabin. Every check runs in constant time on the
+// fixed-length candidate; a refusal discards it.
 bool _candidate(
-  BigInt c,
+  Uint8List c,
   int half,
   BigInt e,
-  BigInt? p,
-  BigInt bound,
+  Uint8List? p,
+  Uint8List bound,
   int rounds,
   RandomBytes rnd,
 ) {
-  if (c.isEven || c.bitLength > half || c < bound) return false;
-  if (p != null && (c - p).abs() <= BigInt.one << (half - 100)) return false;
-  if ((c - BigInt.one).gcd(e) != BigInt.one) return false;
-  if (!_trialDivision(c)) return false;
-  return _millerRabin(c, rounds, rnd);
+  final len = c.length;
+  final l = natLimbs(len);
+  final cc = natFromBytesBE(c, l);
+  try {
+    if ((cc[0] & 1) == 0) return false;
+    if (natLess(cc, natFromBytesBE(bound, l)) == 1) return false;
+    if (p != null) {
+      // |c − p| > 2^(half − 100)
+      final pp = natFromBytesBE(p, l);
+      final d1 = Int32List(l), d2 = Int32List(l);
+      final neg = natSub(d1, cc, pp);
+      natSub(d2, pp, cc);
+      natSelect(d1, d2, d1, neg);
+      final lim = natFromBytesBE(
+        bigIntToBytes((BigInt.one << (half - 100)) + BigInt.one, len),
+        l,
+      );
+      final far = 1 - natLess(d1, lim);
+      natWipe([pp, d1, d2]);
+      if (far != 1) return false;
+    }
+    if (!_trialDivision(cc)) return false;
+    // gcd(c − 1, e) = 1
+    final c1 = Int32List.fromList(cc)..[0] &= _mask24 - 1;
+    int coprime;
+    if (e == BigInt.from(65537)) {
+      coprime = 1 - _isZeroSmall(natModSmall(c1, 65537)); // e is prime
+    } else {
+      final eLen = (e.bitLength + 7) >> 3;
+      final el = l > natLimbs(eLen) ? l : natLimbs(eLen);
+      final ee = natFromBytesBE(bigIntToBytes(e, eLen), el);
+      final g = natGcd(natResize(c1, el), ee);
+      coprime = natEquals(g, Int32List(el)..[0] = 1);
+    }
+    natWipe([c1]);
+    if (coprime != 1) return false;
+    return _millerRabin(c, rounds, rnd);
+  } finally {
+    natWipe([cc]);
+  }
 }
+
+const int _mask24 = 0xffffff;
+
+// 1 if the small value v is zero, else 0 (v below 2^31).
+int _isZeroSmall(int v) => ctIsNegative(v - 1);
 
 /// For tests only (NIST CAVP KAT of A.1.3 prime candidates): whether the
 /// key generator accepts [c] as a prime of [half] bits for exponent [e],
 /// as p, or as q when [p] is given. Not a primality test for other uses.
-bool rsaPrimeCandidateForTest(BigInt c, int half, BigInt e, [BigInt? p]) =>
-    _candidate(
-      c,
-      half,
-      e,
-      p,
-      _lowerBound(half),
-      half == 1024 ? 5 : 4,
-      OsRandom.instance,
-    );
-
-bool _trialDivision(BigInt c) {
-  for (final s in _smallPrimes) {
-    if ((c % BigInt.from(s)) == BigInt.zero) return false;
-  }
-  return true;
+bool rsaPrimeCandidateForTest(BigInt c, int half, BigInt e, [BigInt? p]) {
+  if (c.isNegative || c.bitLength > half) return false;
+  final len = half ~/ 8;
+  return _candidate(
+    bigIntToBytes(c, len),
+    half,
+    e,
+    p == null ? null : bigIntToBytes(p, len),
+    _boundBytes(half),
+    half == 1024 ? 5 : 4,
+    OsRandom.instance,
+  );
 }
 
-// FIPS 186-5, B.3.1, with the exponentiation in constant time.
-bool _millerRabin(BigInt w, int iterations, RandomBytes rnd) {
-  final w1 = w - BigInt.one;
-  var a = 0;
-  var m = w1;
-  while (m.isEven) {
-    m >>= 1;
-    a++;
+// No small prime divides c: every remainder is computed (one pass over c
+// per group of primes, then each prime from the group's remainder).
+bool _trialDivision(Int32List c) {
+  var bad = 0;
+  for (final (prod, primes) in _primeGroups) {
+    final r = natModSmall(c, prod);
+    for (final s in primes) {
+      bad |= _isZeroSmall(natSmallMod(r, s));
+    }
   }
-  final f = CtModField(w);
-  final len = (w.bitLength + 7) >> 3;
-  final mBytes = bigIntToBytes(m, len);
+  return bad == 0;
+}
+
+// The squarings after b^m are done up to this count for every candidate,
+// whatever its a (2^a ‖ w − 1). A candidate with a above it is refused: one
+// in 2^64, with no measurable effect on the distribution of primes.
+const int _maxA = 64;
+
+// FIPS 186-5, B.3.1, in constant time for the accepted candidate: the
+// field of the secret w set up without BigInt, b^m by the constant-time
+// exponentiation, then always _maxA − 1 squarings with the result taken by
+// arithmetic, so neither a nor the point where −1 appears changes the
+// steps. A round that proves w composite ends the test (w is discarded).
+bool _millerRabin(Uint8List wB, int iterations, RandomBytes rnd) {
+  final len = wB.length;
+  final l = natLimbs(len);
+  final w1 = natFromBytesBE(wB, l)..[0] &= _mask24 - 1; // w − 1 (w odd)
+  final a = natTrailingZeros(w1, _maxA + 1);
+  if (a > _maxA) {
+    natWipe([w1]);
+    return false;
+  }
+  final m = Int32List.fromList(w1);
+  natShrSecret(m, a, _maxA);
+  final mBytes = natToBytesBE(m, len);
+  final f = CtModField.secret(wB);
   final one = f.one();
   final minus1 = f.zero();
   f.neg(minus1, one);
-  for (var i = 0; i < iterations; i++) {
-    BigInt b;
-    do {
-      final rb = rnd.nextBytes(len);
-      final extra = 8 * len - w.bitLength;
-      rb[0] &= 0xff >> extra;
-      b = bigIntFromBytes(rb);
-    } while (b <= BigInt.one || b >= w1);
-    final z = f.zero();
-    f.powSecret(z, f.fromBigInt(b), mBytes);
-    if (f.equals(z, one) == 1 || f.equals(z, minus1) == 1) continue;
-    var composite = true;
-    for (var j = 1; j < a; j++) {
-      f.sqr(z, z);
-      if (f.equals(z, minus1) == 1) {
-        composite = false;
-        break;
+  final two = Int32List(l)..[0] = 2;
+  try {
+    for (var i = 0; i < iterations; i++) {
+      // b in [2, w − 2], by rejection (a refused b is discarded)
+      Uint8List rb;
+      while (true) {
+        rb = rnd.nextBytes(len);
+        final b = natFromBytesBE(rb, l);
+        final ok = (1 - natLess(b, two)) & natLess(b, w1);
+        natWipe([b]);
+        if (ok == 1) break;
+        zeroize(rb);
       }
-      if (f.equals(z, one) == 1) break;
+      final z = f.zero();
+      f.powSecret(z, f.fromBytesBE(rb), mBytes);
+      zeroize(rb);
+      var pass = f.equals(z, one) | f.equals(z, minus1);
+      for (var j = 1; j < _maxA; j++) {
+        f.sqr(z, z);
+        pass |= f.equals(z, minus1) & ctIsNegative(j - a);
+      }
+      z.fillRange(0, z.length, 0);
+      if (pass != 1) return false;
     }
-    if (composite) return false;
+    return true;
+  } finally {
+    zeroize(mBytes);
+    natWipe([w1, m, one, minus1]);
   }
-  zeroize(mBytes);
-  return true;
 }

@@ -31,6 +31,8 @@ const int _d = 13;
 const double _invQ = 1 / _q;
 
 // x - q if x >= q, for x < 2q.
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _csub(int x) {
   final d = x - _q;
   return d + _q * ctIsNegative(d);
@@ -38,17 +40,23 @@ int _csub(int x) {
 
 // x mod q for 0 <= x < q^2: floor(x/q) estimated in floating point (exact
 // inputs below 2^53), then corrected by at most one step either way.
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _reduce(int x) {
   var r = x - (x * _invQ).floor() * _q;
   r += _q * ctIsNegative(r);
   return _csub(r);
 }
 
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _mul(int a, int b) => _reduce(a * b);
 int _add(int a, int b) => _csub(a + b);
 int _sub(int a, int b) => _csub(a - b + _q);
 
 // Centered representative in (-(q-1)/2, (q-1)/2].
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int _center(int x) => x - _q * ctIsNegative(_halfQ - x);
 
 // |x| for a centered small value.

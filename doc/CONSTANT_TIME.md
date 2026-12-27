@@ -58,8 +58,12 @@ code, and they are checked on the compiled output and by measurement.
   value, or one that is always positive); an unlisted hit fails the scan.
   A changed line drops out of the list and must be judged again.
 * `tool/timing` measures secret-dependent operations in the style of
-  dudect on the VM, AOT, dart2js and dart2wasm, with variable-time
-  controls that the test must catch (see its README).
+  dudect on the VM, AOT, dart2js and dart2wasm in Node, in Chrome, and in
+  a Flutter app on Android (`tool/timing/flutter_app`), with variable-time
+  controls that the test must catch (see its README). Keys are measured
+  fixed-vs-random: a fixed key that runs faster or slower than random keys
+  means a branch or a boxed value that depends on the key (this is how the
+  boxed lanes of AES on the VM were found).
 * Operation counts that must not depend on the secret are checked in the
   tests (`CtModField` counts its field operations when assertions are on).
 
@@ -70,13 +74,18 @@ code, and they are checked on the compiled output and by measurement.
   which no source code controls. The guaranteed targets are the VM, AOT
   and dart2wasm.
 * **Flutter on 64-bit phones** runs Dart with compressed pointers, where
-  small integers are 31-bit, so rule 3 matters for values from 2^30. The
-  library keeps such values in typed lists, but the timing suite has not
-  yet been run on a phone.
-* **RSA key generation and the consistency checks of imported RSA keys**
-  use BigInt on secret values (prime search, Miller-Rabin, d mod (p − 1),
-  λ and inverses). RSA private-key operations themselves use
-  `CtModField` with blinding.
-* **BigInt at the API boundary** (keys given or returned as BigInt, DER
-  INTEGER encoding of private keys) is variable time in the length and
-  value of the number.
+  small integers are 31-bit, so rules 3 and 4 matter for values from 2^30.
+  The timing suite runs in a Flutter release build on the Android emulator
+  (x86_64); an arm64 build is made for real phones.
+* **RSA**: key generation (bounds, trial division, gcd(p − 1, e),
+  Miller–Rabin), the consistency checks of a private key, d, λ(n) and the
+  CRT values work on fixed-length numbers in constant time
+  (lib/src/math/ct_nat.dart, `CtModField.secret`); the private operation
+  uses fields of the secret primes set up without BigInt. A refused
+  candidate is discarded, so only the number of tries can be seen.
+  Miller–Rabin always does the squarings for 2^64 ‖ p − 1; a candidate with
+  more (one in 2^64) is refused.
+* **BigInt at the API boundary**: keys given or returned as BigInt (the
+  RSA key classes, DER INTEGERs of private keys) are converted to and from
+  fixed-length bytes once; that conversion reveals the length of the
+  number, which the key encoding shows anyway.

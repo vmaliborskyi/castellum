@@ -63,6 +63,8 @@ final class Poly1305 {
 
   // floor(v / 2^bits) for 0 <= v < 2^53, the same arithmetic for every
   // value (no `~/` or `%`: see platform.dart).
+  @pragma('vm:prefer-inline')
+  @pragma('dart2js:prefer-inline')
   int _hi(int v) => shrExact(v, _bits, _base);
 
   // The 16 little-endian bytes of [b] plus [top] · 2^128, as limbs.

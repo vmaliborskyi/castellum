@@ -27,6 +27,7 @@ library src.math.ct_mod;
 import 'dart:typed_data';
 
 import 'ct_mod31.dart';
+import 'ct_nat.dart';
 import '../foundation/bytes.dart';
 import '../foundation/platform.dart';
 
@@ -58,8 +59,17 @@ class CtModField {
     return true;
   }
 
-  /// The modulus (odd, public).
-  final BigInt modulus;
+  /// The modulus. For a field made from a BigInt it is public; for
+  /// [CtModField.secret] it is built on request, at the BigInt boundary
+  /// (not constant time), so code on such fields does not read it.
+  BigInt get modulus => _modulus ??= _limbsToBigInt(_m);
+  BigInt? _modulus;
+
+  /// Bytes of the modulus (public: the length, not the value).
+  final int byteLength;
+
+  /// True for [CtModField.secret]: the modulus itself is secret.
+  final bool secretModulus;
 
   /// Number of limbs.
   final int limbs;
@@ -68,7 +78,11 @@ class CtModField {
   final int _mInv; // -m^-1 mod 2^24
   final Int32List _r2; // R^2 mod m, R = 2^(24 * limbs)
   final Int32List _one; // R mod m (1 in Montgomery form)
-  final BigInt _exponentInverse; // m - 2, for inversion by Fermat (prime m)
+  // m − 2 for inversion by Fermat (prime m): as a BigInt for a public
+  // modulus (square-and-multiply on its bits), as big-endian bytes for a
+  // secret one (constant-time exponentiation).
+  final BigInt? _exponentInverse;
+  final Uint8List? _exponentInverseBE;
 
   CtMod31? _m31; // 31-bit limbs for exponentiation, 64-bit platforms
 
@@ -78,13 +92,16 @@ class CtModField {
   final Int32List _zero;
 
   CtModField._(
-    this.modulus,
+    this._modulus,
+    this.byteLength,
+    this.secretModulus,
     this.limbs,
     this._m,
     this._mInv,
     this._r2,
     this._one,
     this._exponentInverse,
+    this._exponentInverseBE,
   ) : _t = Int32List(limbs + 2),
       _u = Int32List(limbs),
       _zero = Int32List(limbs);
@@ -101,7 +118,115 @@ class CtModField {
     final r = BigInt.one << (_bits * limbs);
     final r2 = _toLimbs((r * r) % modulus, limbs);
     final one = _toLimbs(r % modulus, limbs);
-    return CtModField._(modulus, limbs, m, mInv, r2, one, modulus - BigInt.two);
+    return CtModField._(
+      modulus,
+      (modulus.bitLength + 7) >> 3,
+      false,
+      limbs,
+      m,
+      mInv,
+      r2,
+      one,
+      modulus - BigInt.two,
+      null,
+    );
+  }
+
+  /// The field of a secret odd modulus given as big-endian bytes (an RSA
+  /// prime, a candidate in key generation): set up without BigInt, in
+  /// constant time for a given length — the limbs from the bytes, −m^-1 mod
+  /// 2^24 by Newton's iteration, R mod m and R² mod m by modular doubling.
+  /// Throws [ArgumentError] if the modulus is even or below 3 (which says
+  /// nothing more than that the input was invalid).
+  factory CtModField.secret(List<int> modulusBE) {
+    final len = modulusBE.length;
+    final limbs = (8 * len + 1 + _bits - 1) ~/ _bits; // public: the length
+    final m = natFromBytesBE(modulusBE, limbs);
+    final small = Int32List(limbs)..[0] = 3;
+    if ((m[0] & 1) == 0 || natLess(m, small) == 1) {
+      throw ArgumentError('modulus must be odd and greater than 1');
+    }
+    final mInv = (-_inverse24(m[0])) & _mask;
+    final f = CtModField._(
+      null,
+      len,
+      true,
+      limbs,
+      m,
+      mInv,
+      Int32List(limbs),
+      Int32List(limbs),
+      null,
+      _minusTwoBE(modulusBE),
+    );
+    // 2^k mod m by k doublings of 1 (plain values: add is the same in any
+    // representation). R = 2^(24·limbs).
+    final x = Int32List(limbs)..[0] = 1;
+    for (var k = 0; k < _bits * limbs; k++) {
+      f.add(x, x, x);
+    }
+    f._one.setAll(0, x); // R mod m
+    for (var k = 0; k < _bits * limbs; k++) {
+      f.add(x, x, x);
+    }
+    f._r2.setAll(0, x); // R² mod m
+    x.fillRange(0, limbs, 0);
+    return f;
+  }
+
+  // x^-1 mod 2^24 for odd x: Newton's iteration doubles the correct low
+  // bits (x·x ≡ 1 mod 8 to start: 3 → 6 → 12 → 24).
+  static int _inverse24(int x) {
+    var y = x;
+    for (var i = 0; i < 3; i++) {
+      y = (y * ((2 - ((x * y) & _mask)) & _mask)) & _mask;
+    }
+    return y;
+  }
+
+  // m − 2 as big-endian bytes of the same length, with fixed loops.
+  static Uint8List _minusTwoBE(List<int> m) {
+    final out = Uint8List(m.length);
+    var borrow = 2;
+    for (var i = m.length - 1; i >= 0; i--) {
+      final v = (m[i] & 0xff) - borrow + 256; // in [0, 512)
+      out[i] = v & 0xff;
+      borrow = 1 - ctShr(v, 8);
+    }
+    return out;
+  }
+
+  /// 2^k mod m as [byteLength] little-endian bytes, by k modular doublings
+  /// (constant time for a given k). For [CtMod31.secret].
+  Uint8List pow2ModLE(int k) {
+    final x = Int32List(limbs)..[0] = 1;
+    for (var i = 0; i < k; i++) {
+      add(x, x, x);
+    }
+    final out = Uint8List(byteLength);
+    final be = natToBytesBE(x, byteLength);
+    for (var i = 0; i < byteLength; i++) {
+      out[i] = be[byteLength - 1 - i];
+    }
+    x.fillRange(0, limbs, 0);
+    be.fillRange(0, byteLength, 0);
+    return out;
+  }
+
+  /// The modulus as [byteLength] little-endian bytes.
+  Uint8List modulusLE() {
+    final be = natToBytesBE(_m, byteLength);
+    final out = Uint8List.fromList(be.reversed.toList(growable: false));
+    be.fillRange(0, byteLength, 0);
+    return out;
+  }
+
+  static BigInt _limbsToBigInt(Int32List m) {
+    var x = BigInt.zero;
+    for (var i = m.length - 1; i >= 0; i--) {
+      x = (x << _bits) + BigInt.from(m[i]);
+    }
+    return x;
   }
 
   /// A new element equal to zero.
@@ -214,8 +339,10 @@ class CtModField {
     if (_wide) {
       // 31-bit limbs on 64-bit platforms (ct_mod31.dart): converted in and
       // out through the canonical bytes, which costs a few products.
-      final f = _m31 ??= CtMod31(modulus);
-      final len = (modulus.bitLength + 7) >> 3;
+      final f = _m31 ??= secretModulus
+          ? CtMod31.secret(modulusLE(), (k) => pow2ModLE(k))
+          : CtMod31(modulus);
+      final len = byteLength;
       final ab = toBytesLE(a, len);
       final x = f.fromBytesLE(ab);
       final y = Int64List(f.limbs);
@@ -394,10 +521,18 @@ class CtModField {
   /// r = -a mod m.
   void neg(Int32List r, Int32List a) => sub(r, _zero, a);
 
-  /// r = a^-1 (Fermat, for a prime modulus); 0 maps to 0. The exponent is
-  /// public, so branching on its bits leaks nothing about a.
+  /// r = a^-1 (Fermat, for a prime modulus); 0 maps to 0. For a public
+  /// modulus the exponent m − 2 is public, so branching on its bits leaks
+  /// nothing about a; for a secret modulus ([CtModField.secret]) the
+  /// constant-time [powSecret] is used.
   void inv(Int32List r, Int32List a) {
-    final e = _exponentInverse;
+    final eBE = _exponentInverseBE;
+    if (eBE != null) {
+      // Secret modulus: its bits must not steer the computation.
+      powSecret(r, a, eBE);
+      return;
+    }
+    final e = _exponentInverse!;
     final acc = one();
     final base = Int32List.fromList(a);
     for (var i = e.bitLength - 1; i >= 0; i--) {

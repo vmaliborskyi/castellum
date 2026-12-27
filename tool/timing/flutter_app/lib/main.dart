@@ -24,8 +24,10 @@ void main() => runApp(const _App());
 void _run(SendPort out) {
   runZoned(
     () {
-      print('Platform: ${Platform.operatingSystem} '
-          '${Platform.operatingSystemVersion}');
+      print(
+        'Platform: ${Platform.operatingSystem} '
+        '${Platform.operatingSystemVersion}',
+      );
       print('Dart: ${Platform.version}');
       print('CPUs: ${Platform.numberOfProcessors}');
       ct.main(const ['1']);
@@ -59,18 +61,19 @@ class _AppState extends State<_App> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        home: Scaffold(
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(8),
-              children: [
-                for (final l in _lines)
-                  Text(l,
-                      style: const TextStyle(
-                          fontFamily: 'monospace', fontSize: 10)),
-              ],
-            ),
-          ),
+    home: Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(8),
+          children: [
+            for (final l in _lines)
+              Text(
+                l,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
+              ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

@@ -16,22 +16,23 @@ import '../../test/hash/mac_kdf_vectors_test.dart' as t12;
 import '../../test/kdf/argon2_scrypt_test.dart' as t13;
 import '../../test/math/ct_mod31_test.dart' as t14;
 import '../../test/math/ct_mod_pow_test.dart' as t15;
-import '../../test/primitives/aead_negative_test.dart' as t16;
-import '../../test/primitives/composite_ml_dsa_test.dart' as t17;
-import '../../test/primitives/composite_negative_test.dart' as t18;
-import '../../test/primitives/composite_strict_test.dart' as t19;
-import '../../test/primitives/eddsa_test.dart' as t20;
-import '../../test/primitives/hpke_test.dart' as t21;
-import '../../test/primitives/kem_test.dart' as t22;
-import '../../test/primitives/ml_dsa_test.dart' as t23;
-import '../../test/primitives/ml_kem_test.dart' as t24;
-import '../../test/primitives/random_bytes_test.dart' as t25;
-import '../../test/primitives/xdh_test.dart' as t26;
-import '../../test/rsa/cavp_rsa_test.dart' as t27;
-import '../../test/rsa/rsa_test.dart' as t28;
-import '../../test/safe/format_vectors_test.dart' as t29;
-import '../../test/safe/safe_core_test.dart' as t30;
-import '../../test/safe/safe_test.dart' as t31;
+import '../../test/math/ct_nat_test.dart' as t16;
+import '../../test/primitives/aead_negative_test.dart' as t17;
+import '../../test/primitives/composite_ml_dsa_test.dart' as t18;
+import '../../test/primitives/composite_negative_test.dart' as t19;
+import '../../test/primitives/composite_strict_test.dart' as t20;
+import '../../test/primitives/eddsa_test.dart' as t21;
+import '../../test/primitives/hpke_test.dart' as t22;
+import '../../test/primitives/kem_test.dart' as t23;
+import '../../test/primitives/ml_dsa_test.dart' as t24;
+import '../../test/primitives/ml_kem_test.dart' as t25;
+import '../../test/primitives/random_bytes_test.dart' as t26;
+import '../../test/primitives/xdh_test.dart' as t27;
+import '../../test/rsa/cavp_rsa_test.dart' as t28;
+import '../../test/rsa/rsa_test.dart' as t29;
+import '../../test/safe/format_vectors_test.dart' as t30;
+import '../../test/safe/safe_core_test.dart' as t31;
+import '../../test/safe/safe_test.dart' as t32;
 
 void main() {
   t0.main();
@@ -66,4 +67,5 @@ void main() {
   t29.main();
   t30.main();
   t31.main();
+  t32.main();
 }
