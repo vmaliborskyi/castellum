@@ -13,6 +13,8 @@ library;
 import 'dart:typed_data';
 
 /// The 32-bit word stored big-endian at [offset].
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int load32BE(List<int> b, int offset) =>
     ((b[offset] << 24) |
         (b[offset + 1] << 16) |
@@ -21,6 +23,8 @@ int load32BE(List<int> b, int offset) =>
     0xffffffff;
 
 /// The 32-bit word stored little-endian at [offset].
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int load32LE(List<int> b, int offset) =>
     (b[offset] |
         (b[offset + 1] << 8) |
@@ -29,6 +33,8 @@ int load32LE(List<int> b, int offset) =>
     0xffffffff;
 
 /// Stores the low 32 bits of [v] big-endian at [offset].
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 void store32BE(Uint8List b, int offset, int v) {
   b[offset] = (v >>> 24) & 0xff;
   b[offset + 1] = (v >>> 16) & 0xff;
@@ -37,6 +43,8 @@ void store32BE(Uint8List b, int offset, int v) {
 }
 
 /// Stores the low 32 bits of [v] little-endian at [offset].
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 void store32LE(Uint8List b, int offset, int v) {
   b[offset] = v & 0xff;
   b[offset + 1] = (v >>> 8) & 0xff;
@@ -97,6 +105,8 @@ Uint8List ctSelect(int flag, List<int> a, List<int> b) {
 }
 
 /// 1 if [a] == [b], else 0, for a and b in 0 .. 65535, without branching.
+@pragma('vm:prefer-inline')
+@pragma('dart2js:prefer-inline')
 int ctEqualInt(int a, int b) => 1 - (((a ^ b) + 0xffff) >> 16);
 
 /// 1 if [x] < 0, else 0, for -2^31 <= x < 2^31, without branching in any

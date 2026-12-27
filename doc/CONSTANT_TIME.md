@@ -36,7 +36,15 @@ code, and they are checked on the compiled output and by measurement.
    value in a `List<int>` that does not fit a small integer is boxed (an
    allocation), and under dart2js a number of 2^31 or more in a plain
    array is a heap number in V8. Either way the time depends on the value.
-4. **BigInt only at the boundary.** Dart's BigInt is variable time; it is
+4. **Secret values do not pass through calls that are not inlined.** A
+   call boxes its arguments and result the same way: on the VM a 64-bit
+   value beyond the small-integer range, under dart2js (V8) a number of
+   2^31 or more. Helpers that take or return secret words are marked
+   `@pragma('vm:prefer-inline')` and `@pragma('dart2js:prefer-inline')`,
+   and functions that work on secret arrays take indices, not values
+   (BLAKE2b's G). Measured: SHA-512 under dart2js went from 60 µs with a
+   20% difference between zero and random input to 11 µs with none.
+5. **BigInt only at the boundary.** Dart's BigInt is variable time; it is
    used for public values (curve constants, decoding public keys and
    signatures, verification) and where the public API takes or returns a
    BigInt.
