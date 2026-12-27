@@ -86,6 +86,7 @@ final class _WideState implements _State {
     h[0] ^= 0x01010000 ^ n;
   }
 
+  @pragma('vm:prefer-inline')
   static int _r(int x, int n) => (x >>> n) | (x << (64 - n));
 
   @override
@@ -101,22 +102,26 @@ final class _WideState implements _State {
     if (last) v[14] = ~v[14];
     for (var r = 0; r < 12; r++) {
       final s = 16 * (r % 10);
-      _g(0, 4, 8, 12, w[_sigma[s]], w[_sigma[s + 1]]);
-      _g(1, 5, 9, 13, w[_sigma[s + 2]], w[_sigma[s + 3]]);
-      _g(2, 6, 10, 14, w[_sigma[s + 4]], w[_sigma[s + 5]]);
-      _g(3, 7, 11, 15, w[_sigma[s + 6]], w[_sigma[s + 7]]);
-      _g(0, 5, 10, 15, w[_sigma[s + 8]], w[_sigma[s + 9]]);
-      _g(1, 6, 11, 12, w[_sigma[s + 10]], w[_sigma[s + 11]]);
-      _g(2, 7, 8, 13, w[_sigma[s + 12]], w[_sigma[s + 13]]);
-      _g(3, 4, 9, 14, w[_sigma[s + 14]], w[_sigma[s + 15]]);
+      _g(0, 4, 8, 12, _sigma[s], _sigma[s + 1]);
+      _g(1, 5, 9, 13, _sigma[s + 2], _sigma[s + 3]);
+      _g(2, 6, 10, 14, _sigma[s + 4], _sigma[s + 5]);
+      _g(3, 7, 11, 15, _sigma[s + 6], _sigma[s + 7]);
+      _g(0, 5, 10, 15, _sigma[s + 8], _sigma[s + 9]);
+      _g(1, 6, 11, 12, _sigma[s + 10], _sigma[s + 11]);
+      _g(2, 7, 8, 13, _sigma[s + 12], _sigma[s + 13]);
+      _g(3, 4, 9, 14, _sigma[s + 14], _sigma[s + 15]);
     }
     for (var i = 0; i < 8; i++) {
       h[i] ^= v[i] ^ v[i + 8];
     }
   }
 
-  // RFC 7693, 3.1.
-  void _g(int a, int b, int c, int d, int x, int y) {
+  // RFC 7693, 3.1. Takes the indices of the message words, not their
+  // values: on the VM a 64-bit argument that does not fit a small integer
+  // is boxed, so passing secret words would make the time depend on them.
+  @pragma('vm:prefer-inline')
+  void _g(int a, int b, int c, int d, int xi, int yi) {
+    final x = w[xi], y = w[yi];
     var va = v[a], vb = v[b], vc = v[c], vd = v[d];
     va = va + vb + x;
     vd = _r(vd ^ va, 32);

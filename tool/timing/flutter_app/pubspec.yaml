@@ -1,0 +1,13 @@
+name: ct_timing_app
+description: Runs tool/timing/ct_timing.dart inside a Flutter app (AOT with the phone's settings, compressed pointers on 64-bit Android).
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  castellum:
+    path: ../../..

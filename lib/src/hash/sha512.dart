@@ -95,14 +95,28 @@ final List<int> _k64 = List.generate(
 const int _m = 0xffffffff;
 
 // 64-bit rotation and shift of a word given as (h, l) halves, 0 < n < 64,
-// n != 32: the high and the low half of the result.
+// n != 32: the high and the low half of the result. Inlined, so that the
+// branch on the constant n folds away and, under dart2js, no 32-bit half of
+// 2^31 or more is passed through a call (the engine would box it as a heap
+// number, which costs time only for such values).
+@pragma('dart2js:prefer-inline')
+@pragma('vm:prefer-inline')
 int _rotrH(int h, int l, int n) => n < 32
     ? ((h >>> n) | (l << (32 - n))) & _m
     : ((l >>> (n - 32)) | (h << (64 - n))) & _m;
+@pragma('dart2js:prefer-inline')
+@pragma('vm:prefer-inline')
 int _rotrL(int h, int l, int n) => n < 32
     ? ((l >>> n) | (h << (32 - n))) & _m
     : ((h >>> (n - 32)) | (l << (64 - n))) & _m;
+@pragma('dart2js:prefer-inline')
+@pragma('vm:prefer-inline')
 int _shrL(int h, int l, int n) => ((l >>> n) | (h << (32 - n))) & _m;
+
+// 64-bit rotation, inlined: on the VM a 64-bit argument that does not fit
+// a small integer is boxed, which costs time only for such values.
+@pragma('vm:prefer-inline')
+int _rotr64(int x, int n) => (x >>> n) | (x << (64 - n));
 
 final class _Sha512Sink implements HashSink {
   final int _outLen;
@@ -153,11 +167,10 @@ final class _Sha512Sink implements HashSink {
     for (var t = 0; t < 16; t++) {
       w[t] = (load32BE(m, off + 8 * t) << 32) | load32BE(m, off + 8 * t + 4);
     }
-    int r(int x, int n) => (x >>> n) | (x << (64 - n));
     for (var t = 16; t < 80; t++) {
       final x = w[t - 15], y = w[t - 2];
-      final s0 = r(x, 1) ^ r(x, 8) ^ (x >>> 7);
-      final s1 = r(y, 19) ^ r(y, 61) ^ (y >>> 6);
+      final s0 = _rotr64(x, 1) ^ _rotr64(x, 8) ^ (x >>> 7);
+      final s1 = _rotr64(y, 19) ^ _rotr64(y, 61) ^ (y >>> 6);
       w[t] = s1 + w[t - 7] + s0 + w[t - 16];
     }
     final hs = Int64List(8);
@@ -167,10 +180,10 @@ final class _Sha512Sink implements HashSink {
     var a = hs[0], b = hs[1], c = hs[2], d = hs[3];
     var e = hs[4], f = hs[5], g = hs[6], h = hs[7];
     for (var t = 0; t < 80; t++) {
-      final s1 = r(e, 14) ^ r(e, 18) ^ r(e, 41);
+      final s1 = _rotr64(e, 14) ^ _rotr64(e, 18) ^ _rotr64(e, 41);
       final ch = (e & f) ^ (~e & g);
       final t1 = h + s1 + ch + _k64[t] + w[t];
-      final s0 = r(a, 28) ^ r(a, 34) ^ r(a, 39);
+      final s0 = _rotr64(a, 28) ^ _rotr64(a, 34) ^ _rotr64(a, 39);
       final maj = (a & b) ^ (a & c) ^ (b & c);
       final t2 = s0 + maj;
       h = g;

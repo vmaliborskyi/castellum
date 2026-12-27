@@ -41,6 +41,14 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:castellum/src/cipher/aes.dart';
+import 'package:castellum/src/cipher/aead.dart';
+import 'package:castellum/src/hash/mac.dart';
+import 'package:castellum/src/hash/sha3.dart';
+import 'package:castellum/src/kdf/blake2b.dart';
+import 'package:castellum/src/primitives/aes_gcm.dart';
+import 'package:castellum/src/primitives/aes_gcm_siv.dart';
+import 'package:castellum/src/primitives/eddsa.dart';
+import 'package:castellum/src/primitives/xdh.dart';
 import 'package:castellum/src/cipher/poly1305.dart';
 import 'package:castellum/src/ec/curve.dart';
 import 'package:castellum/src/ec/ecdsa.dart';
@@ -379,6 +387,118 @@ void main(List<String> args) {
     n(1500),
     1,
     warmup: 50,
+  );
+
+  // Secret keys of the other primitives: an all-zero key (or seed) vs
+  // random keys. Zero values are the classic fast path of engines and of
+  // variable-time code (small numbers, no carries).
+  List<Object> keys(int n) => [for (var i = 0; i < 64; i++) randomBytes(n)];
+  final kb32 = Uint8List(32);
+  void putKey(Object x) => kb32.setAll(0, x as List<int>);
+  final msg64 = randomBytes(64);
+  final nonce12 = randomBytes(12);
+  measure(
+    'HMAC-SHA-256 64 B, key',
+    putKey,
+    () => sink += Hmac(Sha256.sha256, kb32).mac(msg64)[0],
+    Uint8List(32),
+    keys(32),
+    n(20000),
+    4,
+    warmup: 2000,
+  );
+  measure(
+    'ChaCha20-Poly1305 64 B, key',
+    putKey,
+    () => sink += chacha20Poly1305Seal(kb32, nonce12, msg64)[0],
+    Uint8List(32),
+    keys(32),
+    n(20000),
+    4,
+    warmup: 2000,
+  );
+  measure(
+    'AES-256-GCM 64 B, key',
+    putKey,
+    () => sink += AesGcm(kb32).encrypt(nonce12, msg64)[0],
+    Uint8List(32),
+    keys(32),
+    n(5000),
+    2,
+    warmup: 500,
+  );
+  measure(
+    'AES-256-GCM-SIV 64 B, key',
+    putKey,
+    () => sink += AesGcmSiv(kb32).encrypt(nonce12, msg64)[0],
+    Uint8List(32),
+    keys(32),
+    n(5000),
+    2,
+    warmup: 500,
+  );
+  measure(
+    'SHA3-256 128 B',
+    (x) => blk.setAll(0, x as List<int>),
+    () => sink += (Sha3.sha3_256.start()..add(blk)).close()[0],
+    Uint8List(128),
+    [for (var i = 0; i < 64; i++) randomBytes(128)],
+    n(20000),
+    4,
+    warmup: 2000,
+  );
+  measure(
+    'BLAKE2b-256 128 B',
+    (x) => blk.setAll(0, x as List<int>),
+    () => sink += blake2b(32, [blk])[0],
+    Uint8List(128),
+    [for (var i = 0; i < 64; i++) randomBytes(128)],
+    n(20000),
+    4,
+    warmup: 2000,
+  );
+  measure(
+    'Ed25519 sign, seed',
+    putKey,
+    () => sink += Ed25519.instance.sign(kb32, msg64)[0],
+    Uint8List(32),
+    keys(32),
+    n(1500),
+    1,
+    warmup: 50,
+  );
+  final peer25519 = X25519.instance.publicKey(randomBytes(32));
+  measure(
+    'X25519, private key',
+    putKey,
+    () => sink += X25519.instance.sharedSecret(kb32, peer25519)[0],
+    Uint8List(32),
+    keys(32),
+    n(1500),
+    1,
+    warmup: 50,
+  );
+  final kb57 = Uint8List(57), kb56 = Uint8List(56);
+  measure(
+    'Ed448 sign, seed',
+    (x) => kb57.setAll(0, x as List<int>),
+    () => sink += Ed448.instance.sign(kb57, msg64)[0],
+    Uint8List(57),
+    keys(57),
+    n(600),
+    1,
+    warmup: 20,
+  );
+  final peer448 = X448.instance.publicKey(randomBytes(56));
+  measure(
+    'X448, private key',
+    (x) => kb56.setAll(0, x as List<int>),
+    () => sink += X448.instance.sharedSecret(kb56, peer448)[0],
+    Uint8List(56),
+    keys(56),
+    n(600),
+    1,
+    warmup: 20,
   );
   print('sink=${sink & 1}');
 }

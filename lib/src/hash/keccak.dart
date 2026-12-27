@@ -93,6 +93,9 @@ final class _WideState implements KeccakState {
     }
   }
 
+  // Inlined: on the VM a 64-bit lane passed to a call is boxed when it
+  // does not fit a small integer, which costs time only for such lanes.
+  @pragma('vm:prefer-inline')
   static int _rotl(int x, int n) => n == 0 ? x : (x << n) | (x >>> (64 - n));
 
   @override

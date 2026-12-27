@@ -98,12 +98,12 @@ final class Poly1305 {
   late final List<int> _m = _limbs(10, _bits);
   late final List<int> _d = _limbs(10, _bits);
 
-  // Limb arrays. With 26-bit limbs (VM, wasm) a typed Int64List: values in
-  // a plain List<int> that do not fit a small integer are boxed, and the
-  // allocation makes the time depend on them. With 13-bit limbs (dart2js)
-  // every value stays a small integer, below 2^31.
+  // Limb arrays: a typed Int64List on the VM and in wasm (a value in a
+  // plain List<int> that does not fit a small integer is boxed, and the
+  // allocation makes the time depend on it); under dart2js a plain list,
+  // known to the compiler as one type, whose values all stay below 2^14.
   static List<int> _limbs(int n, int bits) =>
-      bits == 26 ? Int64List(n) : List<int>.filled(n, 0);
+      wideInt ? Int64List(n) : List<int>.filled(n, 0);
 
   // h = (h + m + top·2^128) · r mod (almost) p.
   void _block(Uint8List b, int top) {
@@ -112,6 +112,7 @@ final class Poly1305 {
     for (var i = 0; i < n; i++) {
       h[i] += _m[i];
     }
+    var c = 0;
     for (var i = 0; i < n; i++) {
       var sum = 0;
       for (var j = 0; j <= i; j++) {
@@ -120,15 +121,18 @@ final class Poly1305 {
       for (var j = i + 1; j < n; j++) {
         sum += h[j] * r5[n + i - j];
       }
-      d[i] = sum;
-    }
-    // Carry: every limb back to B bits, the top carry wraps times 5.
-    var c = 0;
-    for (var i = 0; i < n; i++) {
-      final v = d[i] + c;
+      // Carry as we go: only the low B bits are stored, so every value in
+      // the arrays stays a small integer (under dart2js a JavaScript array
+      // holding a number of 2^31 or more changes representation, which
+      // costs time only for such values); the large sums stay in locals.
+      final v = sum + c;
       c = _hi(v);
-      h[i] = v & _mask;
+      d[i] = v & _mask;
     }
+    for (var i = 0; i < n; i++) {
+      h[i] = d[i];
+    }
+    // The top carry wraps times 5.
     var v = h[0] + 5 * c;
     h[0] = v & _mask;
     c = _hi(v);
