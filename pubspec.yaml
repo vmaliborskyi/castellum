@@ -1,5 +1,5 @@
 name: castellum
-version: 1.0.0-dev.1
+version: 1.0.0-dev.2
 description: >-
   Constant-time cryptography for Dart and Flutter with post-quantum hybrids
   by default, checked against official NIST, RFC and Wycheproof test vectors.
