@@ -128,10 +128,12 @@ final class _Sha512Sink implements HashSink {
   bool _closed = false;
 
   // Message schedule: 80 words, as ints (wide) or (hi, lo) pairs.
-  // Typed lists: a 64-bit value stored in a plain List<int> is boxed on
-  // the VM when it does not fit a small integer, and the allocation makes
-  // the time depend on the values.
-  late final List<int> _w = _wide ? Int64List(80) : Uint32List(160);
+  // Typed lists of one concrete type each: a 64-bit value stored in a plain
+  // List<int>, or read through a list of unknown type, is boxed on the VM
+  // when it does not fit a small integer, and the allocation makes the time
+  // depend on the values.
+  late final Int64List _w64 = Int64List(80);
+  late final Uint32List _w32 = Uint32List(160);
 
   _Sha512Sink(this._outLen, this._wide, this._h);
 
@@ -163,7 +165,7 @@ final class _Sha512Sink implements HashSink {
 
   // FIPS 180-4, 6.4.2, on 64-bit ints.
   void _blockWide(List<int> m, int off) {
-    final w = _w;
+    final w = _w64;
     for (var t = 0; t < 16; t++) {
       w[t] = (load32BE(m, off + 8 * t) << 32) | load32BE(m, off + 8 * t + 4);
     }
@@ -215,7 +217,7 @@ final class _Sha512Sink implements HashSink {
   // five 32-bit halves is below 2^35, exact under dart2js; its carry is the
   // part above 2^32.
   void _blockPairs(List<int> m, int off) {
-    final w = _w;
+    final w = _w32;
     for (var t = 0; t < 32; t++) {
       w[t] = load32BE(m, off + 4 * t);
     }
@@ -316,7 +318,11 @@ final class _Sha512Sink implements HashSink {
       store32BE(out, 4 * i, _h[i]);
     }
     _buf.fillRange(0, 128, 0);
-    _w.fillRange(0, _w.length, 0);
+    if (_wide) {
+      _w64.fillRange(0, 80, 0);
+    } else {
+      _w32.fillRange(0, 160, 0);
+    }
     return _outLen == 64 ? out : out.sublist(0, _outLen);
   }
 

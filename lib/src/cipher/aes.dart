@@ -42,7 +42,11 @@ const List<int> _lo = [
 const List<int> _hi = [0, 0xf000 * _rep, 0xff00 * _rep, 0xfff0 * _rep];
 const int _nib = 0x000f * _rep;
 
-List<int> _planes() => wideInt ? Int64List(8) : Uint32List(8);
+// Planes as typed lists of one concrete type per platform, so that the
+// compiler reads them directly: a read through an interface of unknown
+// type returns a boxed integer on the VM, and a 64-bit plane that does not
+// fit a small integer would cost an allocation that depends on the key.
+List<int> _planes([int n = 8]) => wideInt ? Int64List(n) : Uint32List(n);
 
 @pragma('vm:prefer-inline')
 @pragma('dart2js:prefer-inline')
@@ -56,7 +60,7 @@ void _invSub(List<int> p) =>
 final class Aes {
   /// 10, 12 or 14.
   final int rounds;
-  final List<List<int>> _rk; // round keys as planes, in every lane
+  final List<int> _rk; // round keys as planes, in every lane: 8 per round
   final List<int> _p = _planes();
 
   Aes._(this.rounds, this._rk);
@@ -90,14 +94,16 @@ final class Aes {
         w[4 * i + j] = w[4 * (i - nk) + j] ^ temp[j];
       }
     }
-    final rk = <List<int>>[];
+    final rk = _planes(8 * (nr + 1));
+    final p = _planes();
     for (var r = 0; r <= nr; r++) {
-      final p = _planes();
+      p.fillRange(0, 8, 0);
       for (var lane = 0; lane < _lanes; lane++) {
         _slice(w, 16 * r, p, 16 * lane);
       }
-      rk.add(p);
+      rk.setRange(8 * r, 8 * r + 8, p);
     }
+    p.fillRange(0, 8, 0);
     zeroize(w);
     zeroize(temp);
     return Aes._(nr, rk);
@@ -147,9 +153,10 @@ final class Aes {
 
   @pragma('vm:prefer-inline')
   @pragma('dart2js:prefer-inline')
-  static void _addRoundKey(List<int> p, List<int> k) {
+  void _addRoundKey(List<int> p, int round) {
+    final k = _rk, off = 8 * round;
     for (var i = 0; i < 8; i++) {
-      p[i] ^= k[i];
+      p[i] ^= k[off + i];
     }
   }
 
@@ -240,14 +247,14 @@ final class Aes {
     for (var b = 0; b < blocks; b += _lanes) {
       final n = blocks - b < _lanes ? blocks - b : _lanes;
       _load(input, inOff + 16 * b, n);
-      _addRoundKey(p, _rk[0]);
+      _addRoundKey(p, 0);
       for (var round = 1; round <= rounds; round++) {
         _sub(p);
         for (var i = 0; i < 8; i++) {
           p[i] = _shiftRows(p[i], false);
         }
         if (round < rounds) _mixColumns(p);
-        _addRoundKey(p, _rk[round]);
+        _addRoundKey(p, round);
       }
       _store(out, outOff + 16 * b, n);
     }
@@ -266,13 +273,13 @@ final class Aes {
     for (var b = 0; b < blocks; b += _lanes) {
       final n = blocks - b < _lanes ? blocks - b : _lanes;
       _load(input, inOff + 16 * b, n);
-      _addRoundKey(p, _rk[rounds]);
+      _addRoundKey(p, rounds);
       for (var round = rounds - 1; round >= 0; round--) {
         for (var i = 0; i < 8; i++) {
           p[i] = _shiftRows(p[i], true);
         }
         _invSub(p);
-        _addRoundKey(p, _rk[round]);
+        _addRoundKey(p, round);
         if (round > 0) _invMixColumns(p);
       }
       _store(out, outOff + 16 * b, n);
@@ -302,8 +309,6 @@ final class Aes {
 
   /// Overwrites the round keys.
   void destroy() {
-    for (final k in _rk) {
-      k.fillRange(0, 8, 0);
-    }
+    _rk.fillRange(0, _rk.length, 0);
   }
 }
