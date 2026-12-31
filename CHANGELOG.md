@@ -1,3 +1,9 @@
+## Unreleased
+
+- Docs: doc/ALGORITHM_STATUS.md records the status of the algorithms
+  outside the library (NIST transitions of 2026-12-30, ECCG ACM 3.0), with
+  dates and links; README points to it. No code changes.
+
 ## 1.0.0-dev.2
 
 Security: timing side channels on secret data, found by our own audit

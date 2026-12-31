@@ -88,6 +88,12 @@ existing systems (certificates, tokens, stored data) and need
 `Policy(allowCompatibility: true)`; in new designs they appear only inside
 hybrids.
 
+Outside the library, the status of these algorithms changes: on
+2026-12-30 NIST deprecated P-256 and Ed25519 (no new signatures with them
+alone after 2027-12-31; as one half of a hybrid they stay allowed). What
+standards bodies and regulators say, with dates and links:
+[doc/ALGORITHM_STATUS.md](doc/ALGORITHM_STATUS.md).
+
 ## How it is checked
 
 Every algorithm runs its official vectors: NIST CAVP (SHA-1, SHA-2,
