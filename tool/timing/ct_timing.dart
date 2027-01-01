@@ -160,10 +160,25 @@ String _ns(double v) => v >= 1e6
     ? '${(v / 1e3).toStringAsFixed(2)} µs'
     : '${v.toStringAsFixed(2)} ns';
 
+/// A copy of a measurement input in new memory, or null for other types.
+Object? _copyInput(Object x) => switch (x) {
+  Uint8List b => Uint8List.fromList(b),
+  Int32List b => Int32List.fromList(b),
+  List<Int32List> b => <Int32List>[for (final e in b) Int32List.fromList(e)],
+  List<int> b => List<int>.of(b),
+  _ => null,
+};
+
 /// Measures [op] on inputs of class 0 ([fixed]) and class 1 (taken in turn
 /// from [random]), in random order, [batch] calls per sample. [prepare]
 /// copies the chosen input into the working buffers before the clock starts,
 /// so that both classes run on the same memory and only the values differ.
+/// Class 0 takes its input in turn from [fixedPool], copies of the fixed
+/// input each in its own memory, as many as [random] has (made here for
+/// byte lists, Int32List and lists of them when not given): then copying
+/// the input touches as much memory in both classes. dart2wasm showed a
+/// difference from that alone (the fixed input vs 64 copies of one other
+/// input, t = -11.8; with 64 copies of the fixed input, t = -0.3).
 void measure(
   String name,
   void Function(Object input) prepare,
@@ -173,17 +188,26 @@ void measure(
   int samples,
   int batch, {
   int warmup = 200,
+  List<Object>? fixedPool,
 }) {
   if (only.isNotEmpty && !name.contains(only)) return;
+  if (fixedPool == null && random.length > 1) {
+    final copies = [for (var i = 0; i < random.length; i++) _copyInput(fixed)];
+    if (copies.every((c) => c != null)) fixedPool = copies.cast<Object>();
+  }
   final c0 = Stats(), c1 = Stats();
   for (var i = 0; i < warmup; i++) {
     prepare((i & 1) == 0 ? fixed : random[i % random.length]);
     op();
   }
-  var r = 0;
+  var r = 0, f = 0;
   for (var s = 0; s < samples; s++) {
     final cls = rnd.nextInt(2);
-    prepare(cls == 0 ? fixed : random[r++ % random.length]);
+    prepare(
+      cls == 0
+          ? (fixedPool == null ? fixed : fixedPool[f++ % fixedPool.length])
+          : random[r++ % random.length],
+    );
     final t0 = nowNs();
     for (var k = 0; k < batch; k++) {
       op();
@@ -655,6 +679,16 @@ void main(List<String> args) {
     }
 
     final triples = <Object>[for (var i = 0; i < 64; i++) triple()];
+    measure(
+      '${p.name} Decompose+MakeHint row, A/A',
+      putTriple,
+      () => sink += mlDsaHintRowForTest(p, w, cs2, ct0, hints),
+      triples[0],
+      [triples[0]],
+      n(20000),
+      4,
+      warmup: 2000,
+    );
     for (final (label, fixed) in [
       ('fixed', triple()),
       ('zero', [Int32List(256), Int32List(256), Int32List(256)]),
@@ -694,6 +728,18 @@ void main(List<String> args) {
         warmup: 2000,
       );
     }
+    // Baseline A/A for the short ML-DSA steps: the same input in both
+    // classes, how large |t| gets from the measurement alone.
+    measure(
+      '${p.name} z row + check, A/A',
+      putPair2,
+      () => sink += mlDsaZRowForTest(p, y, cs1, z),
+      yPairs[0],
+      [yPairs[0]],
+      n(20000),
+      4,
+      warmup: 2000,
+    );
     final zIn = Int32List(256);
     final zOut = Uint8List(32 * 20);
     final zs = <Object>[
