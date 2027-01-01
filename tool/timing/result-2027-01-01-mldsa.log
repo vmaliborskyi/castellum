@@ -1,0 +1,425 @@
+##### round 1 14:03:52
+Dart: Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on "linux_x64"
+Node: v26.15.1
+CPU:  Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz
+== VM (JIT)
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=3.258 ms  class1=3.261 ms  t=-0.64  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.397 ms  class1=2.399 ms  t=-0.39  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=5.435 ms  class1=5.424 ms  t=1.21  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=4.333 ms  class1=4.338 ms  t=-0.84  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=5.38 µs  class1=5.37 µs  t=1.37  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=5.37 µs  class1=5.36 µs  t=1.45  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=5.29 µs  class1=5.29 µs  t=1.04  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=1.85 µs  class1=1.85 µs  t=-0.51  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=1.86 µs  class1=1.86 µs  t=0.72  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=1.81 µs  class1=1.81 µs  t=-1.77  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=4.21 µs  class1=4.22 µs  t=-1.01  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=5.13 µs  class1=5.15 µs  t=-0.93  no difference detected
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=59.55 µs  class1=60.06 µs  t=-1.36  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=5.43 µs  class1=5.43 µs  t=0.28  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=5.27 µs  class1=5.27 µs  t=-0.24  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=5.23 µs  class1=5.23 µs  t=3.30  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=1.83 µs  class1=1.83 µs  t=0.51  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=1.81 µs  class1=1.81 µs  t=3.49  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=1.82 µs  class1=1.82 µs  t=4.30  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=3.80 µs  class1=3.80 µs  t=-0.97  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=3.78 µs  class1=3.78 µs  t=-1.83  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=63.33 µs  class1=63.36 µs  t=-0.44  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=871.26 ns  class1=1.80 µs  t=-1203.52  DIFFERENCE
+sink=0
+== AOT
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=2.905 ms  class1=2.911 ms  t=-1.24  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.032 ms  class1=2.029 ms  t=0.96  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=4.733 ms  class1=4.723 ms  t=1.84  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=3.581 ms  class1=3.579 ms  t=0.33  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=4.82 µs  class1=4.82 µs  t=-0.21  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=4.85 µs  class1=4.85 µs  t=-0.15  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=4.85 µs  class1=4.85 µs  t=0.80  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=2.09 µs  class1=2.09 µs  t=3.19  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=2.08 µs  class1=2.08 µs  t=2.56  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=2.15 µs  class1=2.14 µs  t=1.99  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=4.58 µs  class1=4.57 µs  t=2.78  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=4.47 µs  class1=4.46 µs  t=4.67  DIFFERENCE
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=43.91 µs  class1=43.91 µs  t=-0.01  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=4.80 µs  class1=4.80 µs  t=-0.04  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=4.79 µs  class1=4.80 µs  t=-2.17  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=4.80 µs  class1=4.80 µs  t=-0.71  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=2.07 µs  class1=2.07 µs  t=-1.62  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=2.05 µs  class1=2.04 µs  t=1.31  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=2.07 µs  class1=2.07 µs  t=-0.87  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=4.37 µs  class1=4.36 µs  t=4.23  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=4.35 µs  class1=4.34 µs  t=0.65  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=62.64 µs  class1=63.45 µs  t=-3.01  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=977.87 ns  class1=1.70 µs  t=-290.23  DIFFERENCE
+sink=0
+== dart2js -O2 (Node)
+ML-DSA-65 sign attempt, key      n=474 batch=1  class0=6.910 ms  class1=6.838 ms  t=0.38  no difference detected
+ML-DSA-65 private-key check      n=474 batch=1  class0=4.155 ms  class1=4.158 ms  t=-0.09  no difference detected
+ML-DSA-87 sign attempt, key      n=474 batch=1  class0=8.905 ms  class1=8.990 ms  t=-1.49  no difference detected
+ML-DSA-87 private-key check      n=474 batch=1  class0=7.156 ms  class1=7.159 ms  t=-0.06  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.99 µs  class1=5.02 µs  t=-2.50  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=18999 batch=4  class0=4.71 µs  class1=4.71 µs  t=0.68  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.81 µs  class1=4.83 µs  t=-2.19  no difference detected
+ML-DSA-65 z row + check, fixed   n=18999 batch=4  class0=1.81 µs  class1=1.81 µs  t=0.88  no difference detected
+ML-DSA-65 z row + check, zero    n=18999 batch=4  class0=1.85 µs  class1=1.86 µs  t=-1.65  no difference detected
+ML-DSA-65 z row + check, A/A     n=18999 batch=4  class0=1.80 µs  class1=1.80 µs  t=-0.36  no difference detected
+ML-DSA-65 pack z, fixed          n=18999 batch=4  class0=4.00 µs  class1=4.00 µs  t=-0.44  no difference detected
+ML-DSA-65 pack z, zero           n=18999 batch=4  class0=3.70 µs  class1=3.70 µs  t=0.15  no difference detected
+ML-DSA-65 private-key decoding   n=4749 batch=1  class0=90.02 µs  class1=89.86 µs  t=0.59  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.89 µs  class1=4.88 µs  t=1.65  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=19000 batch=4  class0=4.80 µs  class1=4.80 µs  t=0.49  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.69 µs  class1=4.69 µs  t=0.11  no difference detected
+ML-DSA-87 z row + check, fixed   n=18999 batch=4  class0=1.84 µs  class1=1.84 µs  t=1.59  no difference detected
+ML-DSA-87 z row + check, zero    n=19000 batch=4  class0=1.82 µs  class1=1.82 µs  t=4.71  DIFFERENCE
+ML-DSA-87 z row + check, A/A     n=18999 batch=4  class0=1.95 µs  class1=1.95 µs  t=0.81  no difference detected
+ML-DSA-87 pack z, fixed          n=18999 batch=4  class0=3.70 µs  class1=3.71 µs  t=-2.17  no difference detected
+ML-DSA-87 pack z, zero           n=19000 batch=4  class0=3.78 µs  class1=3.78 µs  t=-0.09  no difference detected
+ML-DSA-87 private-key decoding   n=4749 batch=1  class0=121.29 µs  class1=121.53 µs  t=-0.39  no difference detected
+control: ML-DSA Decompose, branches n=18999 batch=4  class0=867.85 ns  class1=1.58 µs  t=-926.75  DIFFERENCE
+sink=0
+== dart2wasm -O2 (Node)
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=3.894 ms  class1=3.888 ms  t=0.69  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.565 ms  class1=2.556 ms  t=2.40  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=6.253 ms  class1=6.230 ms  t=2.21  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=4.507 ms  class1=4.502 ms  t=0.88  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=13.08 µs  class1=13.04 µs  t=2.53  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=13.77 µs  class1=13.75 µs  t=2.11  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=13.83 µs  class1=13.81 µs  t=1.99  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=3.43 µs  class1=3.42 µs  t=0.71  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=4.03 µs  class1=4.02 µs  t=1.58  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=4.01 µs  class1=4.02 µs  t=-1.67  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=5.07 µs  class1=5.06 µs  t=2.44  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=4.95 µs  class1=4.94 µs  t=0.32  no difference detected
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=53.33 µs  class1=53.30 µs  t=0.23  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=13.97 µs  class1=13.98 µs  t=-1.16  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=13.81 µs  class1=13.82 µs  t=-0.09  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=13.96 µs  class1=13.95 µs  t=0.88  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=4.08 µs  class1=4.07 µs  t=0.53  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=4.04 µs  class1=4.04 µs  t=-0.55  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=4.01 µs  class1=4.01 µs  t=-2.20  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=4.89 µs  class1=4.89 µs  t=-0.77  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=4.90 µs  class1=4.90 µs  t=-0.30  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=72.06 µs  class1=71.89 µs  t=0.89  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=769.24 ns  class1=823.01 ns  t=-200.66  DIFFERENCE
+sink=0
+##### round 2 14:11:03
+Dart: Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on "linux_x64"
+Node: v26.15.1
+CPU:  Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz
+== VM (JIT)
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=3.243 ms  class1=3.241 ms  t=0.39  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.384 ms  class1=2.384 ms  t=-0.16  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=5.388 ms  class1=5.401 ms  t=-1.98  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=4.220 ms  class1=4.226 ms  t=-1.07  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=5.25 µs  class1=5.26 µs  t=-1.44  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=5.24 µs  class1=5.24 µs  t=-1.82  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=5.34 µs  class1=5.34 µs  t=-1.19  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=1.79 µs  class1=1.79 µs  t=-2.34  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=1.79 µs  class1=1.79 µs  t=-1.99  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=1.79 µs  class1=1.79 µs  t=1.23  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=3.85 µs  class1=3.85 µs  t=-1.55  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=3.80 µs  class1=3.81 µs  t=-2.16  no difference detected
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=50.36 µs  class1=50.30 µs  t=0.42  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=5.27 µs  class1=5.28 µs  t=-2.08  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=5.25 µs  class1=5.24 µs  t=1.81  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=5.23 µs  class1=5.23 µs  t=-0.13  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=1.79 µs  class1=1.79 µs  t=-0.46  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=1.81 µs  class1=1.81 µs  t=1.95  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=1.81 µs  class1=1.81 µs  t=-0.80  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=3.77 µs  class1=3.77 µs  t=0.49  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=3.77 µs  class1=3.77 µs  t=0.50  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=65.18 µs  class1=65.08 µs  t=0.93  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=865.61 ns  class1=1.88 µs  t=-1135.23  DIFFERENCE
+sink=0
+== AOT
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=2.937 ms  class1=2.941 ms  t=-0.81  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.075 ms  class1=2.087 ms  t=-1.64  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=4.790 ms  class1=4.797 ms  t=-1.10  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=3.648 ms  class1=3.648 ms  t=0.00  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=4.81 µs  class1=4.82 µs  t=-1.88  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=4.81 µs  class1=4.80 µs  t=1.20  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=4.78 µs  class1=4.78 µs  t=-0.30  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=2.12 µs  class1=2.12 µs  t=0.55  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=2.10 µs  class1=2.09 µs  t=1.82  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=2.08 µs  class1=2.08 µs  t=-2.80  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=4.56 µs  class1=4.54 µs  t=3.13  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=4.54 µs  class1=4.55 µs  t=-1.42  no difference detected
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=43.80 µs  class1=43.55 µs  t=2.94  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=4.77 µs  class1=4.77 µs  t=-0.63  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=4.75 µs  class1=4.75 µs  t=-2.13  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=4.76 µs  class1=4.77 µs  t=-0.76  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=2.09 µs  class1=2.08 µs  t=3.46  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=2.09 µs  class1=2.09 µs  t=-0.75  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=2.08 µs  class1=2.08 µs  t=1.91  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=4.47 µs  class1=4.46 µs  t=1.77  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=4.40 µs  class1=4.40 µs  t=0.16  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=58.33 µs  class1=58.11 µs  t=1.74  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=788.23 ns  class1=1.53 µs  t=-1179.40  DIFFERENCE
+sink=0
+== dart2js -O2 (Node)
+ML-DSA-65 sign attempt, key      n=474 batch=1  class0=5.588 ms  class1=5.522 ms  t=1.50  no difference detected
+ML-DSA-65 private-key check      n=474 batch=1  class0=4.043 ms  class1=4.080 ms  t=-1.77  no difference detected
+ML-DSA-87 sign attempt, key      n=474 batch=1  class0=9.035 ms  class1=9.112 ms  t=-1.38  no difference detected
+ML-DSA-87 private-key check      n=474 batch=1  class0=7.268 ms  class1=7.304 ms  t=-0.84  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.72 µs  class1=4.72 µs  t=-1.91  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=18999 batch=4  class0=4.86 µs  class1=4.86 µs  t=0.68  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.94 µs  class1=4.95 µs  t=-0.70  no difference detected
+ML-DSA-65 z row + check, fixed   n=18999 batch=4  class0=1.79 µs  class1=1.79 µs  t=0.44  no difference detected
+ML-DSA-65 z row + check, zero    n=18999 batch=4  class0=1.81 µs  class1=1.81 µs  t=-0.60  no difference detected
+ML-DSA-65 z row + check, A/A     n=18999 batch=4  class0=1.78 µs  class1=1.78 µs  t=1.15  no difference detected
+ML-DSA-65 pack z, fixed          n=18999 batch=4  class0=4.18 µs  class1=4.18 µs  t=-0.46  no difference detected
+ML-DSA-65 pack z, zero           n=18999 batch=4  class0=3.67 µs  class1=3.65 µs  t=1.64  no difference detected
+ML-DSA-65 private-key decoding   n=4749 batch=1  class0=91.58 µs  class1=93.26 µs  t=-5.18  DIFFERENCE
+ML-DSA-87 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.76 µs  class1=4.74 µs  t=2.60  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=19000 batch=4  class0=4.89 µs  class1=4.88 µs  t=0.42  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.78 µs  class1=4.79 µs  t=-1.09  no difference detected
+ML-DSA-87 z row + check, fixed   n=18999 batch=4  class0=1.85 µs  class1=1.85 µs  t=-3.31  no difference detected
+ML-DSA-87 z row + check, zero    n=19000 batch=4  class0=1.85 µs  class1=1.85 µs  t=-1.82  no difference detected
+ML-DSA-87 z row + check, A/A     n=18999 batch=4  class0=1.79 µs  class1=1.79 µs  t=-2.44  no difference detected
+ML-DSA-87 pack z, fixed          n=18999 batch=4  class0=3.83 µs  class1=3.83 µs  t=0.36  no difference detected
+ML-DSA-87 pack z, zero           n=19000 batch=4  class0=3.54 µs  class1=3.55 µs  t=-2.08  no difference detected
+ML-DSA-87 private-key decoding   n=4749 batch=1  class0=120.65 µs  class1=120.01 µs  t=1.69  no difference detected
+control: ML-DSA Decompose, branches n=18999 batch=4  class0=888.80 ns  class1=1.61 µs  t=-367.16  DIFFERENCE
+sink=0
+== dart2wasm -O2 (Node)
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=3.951 ms  class1=3.953 ms  t=-0.24  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.604 ms  class1=2.607 ms  t=-0.58  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=6.308 ms  class1=6.334 ms  t=-2.38  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=4.513 ms  class1=4.522 ms  t=-1.20  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=13.18 µs  class1=13.12 µs  t=3.52  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=13.91 µs  class1=13.91 µs  t=-0.46  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=13.82 µs  class1=13.78 µs  t=3.17  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=3.41 µs  class1=3.40 µs  t=0.42  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=4.00 µs  class1=4.00 µs  t=0.73  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=4.09 µs  class1=4.08 µs  t=1.76  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=5.07 µs  class1=5.07 µs  t=-0.32  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=4.96 µs  class1=4.97 µs  t=-1.42  no difference detected
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=52.82 µs  class1=52.71 µs  t=0.96  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=13.79 µs  class1=13.75 µs  t=2.41  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=13.81 µs  class1=13.82 µs  t=-1.05  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=13.82 µs  class1=13.81 µs  t=0.60  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=3.98 µs  class1=3.98 µs  t=-0.18  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=3.98 µs  class1=3.98 µs  t=0.14  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=3.97 µs  class1=3.98 µs  t=-0.42  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=4.87 µs  class1=4.87 µs  t=-0.77  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=4.89 µs  class1=4.88 µs  t=0.78  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=70.18 µs  class1=70.18 µs  t=-0.06  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=769.64 ns  class1=838.36 ns  t=-169.00  DIFFERENCE
+sink=0
+##### round 3 14:18:13
+Dart: Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on "linux_x64"
+Node: v26.15.1
+CPU:  Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz
+== VM (JIT)
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=3.285 ms  class1=3.290 ms  t=-0.61  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.442 ms  class1=2.443 ms  t=-0.13  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=5.437 ms  class1=5.441 ms  t=-0.47  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=4.239 ms  class1=4.233 ms  t=1.13  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=5.38 µs  class1=5.38 µs  t=0.09  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=5.29 µs  class1=5.30 µs  t=-1.45  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=5.24 µs  class1=5.25 µs  t=-2.67  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=1.82 µs  class1=1.82 µs  t=-7.37  DIFFERENCE
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=1.82 µs  class1=1.82 µs  t=0.03  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=1.83 µs  class1=1.83 µs  t=-1.62  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=3.85 µs  class1=3.84 µs  t=2.48  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=3.81 µs  class1=3.80 µs  t=1.65  no difference detected
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=49.13 µs  class1=49.19 µs  t=-0.51  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=5.29 µs  class1=5.29 µs  t=0.29  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=5.27 µs  class1=5.28 µs  t=-4.45  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=5.45 µs  class1=5.45 µs  t=0.26  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=1.81 µs  class1=1.80 µs  t=7.65  DIFFERENCE
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=1.81 µs  class1=1.82 µs  t=-5.59  DIFFERENCE
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=1.79 µs  class1=1.79 µs  t=0.26  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=3.78 µs  class1=3.79 µs  t=-2.36  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=3.73 µs  class1=3.73 µs  t=-0.04  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=63.82 µs  class1=63.68 µs  t=1.67  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=863.73 ns  class1=1.50 µs  t=-1097.27  DIFFERENCE
+sink=0
+== AOT
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=2.913 ms  class1=2.912 ms  t=0.40  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.060 ms  class1=2.056 ms  t=1.10  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=4.794 ms  class1=4.796 ms  t=-0.44  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=3.620 ms  class1=3.627 ms  t=-1.06  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=4.89 µs  class1=4.90 µs  t=-1.32  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=4.88 µs  class1=4.89 µs  t=-1.50  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=4.77 µs  class1=4.78 µs  t=-1.43  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=2.08 µs  class1=2.08 µs  t=1.19  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=2.05 µs  class1=2.05 µs  t=1.89  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=2.08 µs  class1=2.08 µs  t=3.56  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=4.55 µs  class1=4.55 µs  t=0.41  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=4.46 µs  class1=4.44 µs  t=4.54  DIFFERENCE
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=44.45 µs  class1=44.32 µs  t=1.07  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=4.80 µs  class1=4.80 µs  t=0.19  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=4.79 µs  class1=4.79 µs  t=-0.91  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=4.72 µs  class1=4.72 µs  t=1.71  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=2.09 µs  class1=2.09 µs  t=-0.84  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=2.16 µs  class1=2.16 µs  t=0.85  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=2.09 µs  class1=2.09 µs  t=-0.83  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=4.51 µs  class1=4.49 µs  t=2.61  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=4.54 µs  class1=4.52 µs  t=2.28  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=58.69 µs  class1=58.88 µs  t=-1.70  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=798.78 ns  class1=1.54 µs  t=-923.67  DIFFERENCE
+sink=0
+== dart2js -O2 (Node)
+ML-DSA-65 sign attempt, key      n=474 batch=1  class0=5.475 ms  class1=5.464 ms  t=0.38  no difference detected
+ML-DSA-65 private-key check      n=474 batch=1  class0=4.056 ms  class1=4.058 ms  t=-0.06  no difference detected
+ML-DSA-87 sign attempt, key      n=474 batch=1  class0=9.216 ms  class1=9.160 ms  t=0.97  no difference detected
+ML-DSA-87 private-key check      n=474 batch=1  class0=7.335 ms  class1=7.392 ms  t=-1.02  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.82 µs  class1=4.83 µs  t=-1.69  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=18999 batch=4  class0=4.64 µs  class1=4.65 µs  t=-0.70  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.70 µs  class1=4.71 µs  t=-0.96  no difference detected
+ML-DSA-65 z row + check, fixed   n=18999 batch=4  class0=1.79 µs  class1=1.79 µs  t=1.08  no difference detected
+ML-DSA-65 z row + check, zero    n=18999 batch=4  class0=1.80 µs  class1=1.80 µs  t=0.46  no difference detected
+ML-DSA-65 z row + check, A/A     n=18999 batch=4  class0=1.87 µs  class1=1.86 µs  t=1.48  no difference detected
+ML-DSA-65 pack z, fixed          n=18999 batch=4  class0=4.28 µs  class1=4.28 µs  t=0.14  no difference detected
+ML-DSA-65 pack z, zero           n=18999 batch=4  class0=3.61 µs  class1=3.59 µs  t=2.13  no difference detected
+ML-DSA-65 private-key decoding   n=4749 batch=1  class0=90.19 µs  class1=89.53 µs  t=2.49  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=18999 batch=4  class0=5.01 µs  class1=5.01 µs  t=0.51  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=19000 batch=4  class0=5.10 µs  class1=5.10 µs  t=0.21  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.90 µs  class1=4.89 µs  t=2.78  no difference detected
+ML-DSA-87 z row + check, fixed   n=18999 batch=4  class0=1.87 µs  class1=1.87 µs  t=-1.91  no difference detected
+ML-DSA-87 z row + check, zero    n=19000 batch=4  class0=1.82 µs  class1=1.82 µs  t=-0.91  no difference detected
+ML-DSA-87 z row + check, A/A     n=18999 batch=4  class0=1.98 µs  class1=1.97 µs  t=0.56  no difference detected
+ML-DSA-87 pack z, fixed          n=18999 batch=4  class0=3.74 µs  class1=3.72 µs  t=2.97  no difference detected
+ML-DSA-87 pack z, zero           n=19000 batch=4  class0=3.69 µs  class1=3.68 µs  t=1.27  no difference detected
+ML-DSA-87 private-key decoding   n=4749 batch=1  class0=122.74 µs  class1=122.08 µs  t=1.17  no difference detected
+control: ML-DSA Decompose, branches n=18999 batch=4  class0=863.43 ns  class1=1.58 µs  t=-798.15  DIFFERENCE
+sink=0
+== dart2wasm -O2 (Node)
+ML-DSA-65 sign attempt, key      n=949 batch=1  class0=3.967 ms  class1=3.969 ms  t=-0.19  no difference detected
+ML-DSA-65 private-key check      n=949 batch=1  class0=2.603 ms  class1=2.596 ms  t=1.32  no difference detected
+ML-DSA-87 sign attempt, key      n=949 batch=1  class0=6.326 ms  class1=6.329 ms  t=-0.30  no difference detected
+ML-DSA-87 private-key check      n=949 batch=1  class0=4.513 ms  class1=4.490 ms  t=2.66  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=37999 batch=4  class0=13.46 µs  class1=13.42 µs  t=1.64  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=37999 batch=4  class0=14.11 µs  class1=14.07 µs  t=2.74  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=37999 batch=4  class0=14.03 µs  class1=14.03 µs  t=-0.10  no difference detected
+ML-DSA-65 z row + check, fixed   n=37999 batch=4  class0=3.42 µs  class1=3.42 µs  t=0.32  no difference detected
+ML-DSA-65 z row + check, zero    n=37999 batch=4  class0=3.97 µs  class1=3.97 µs  t=-1.32  no difference detected
+ML-DSA-65 z row + check, A/A     n=37999 batch=4  class0=4.00 µs  class1=4.00 µs  t=-0.40  no difference detected
+ML-DSA-65 pack z, fixed          n=37999 batch=4  class0=5.07 µs  class1=5.06 µs  t=1.61  no difference detected
+ML-DSA-65 pack z, zero           n=37999 batch=4  class0=4.91 µs  class1=4.90 µs  t=2.05  no difference detected
+ML-DSA-65 private-key decoding   n=9499 batch=1  class0=55.62 µs  class1=55.37 µs  t=1.26  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=37999 batch=4  class0=13.93 µs  class1=13.95 µs  t=-1.61  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=37999 batch=4  class0=13.72 µs  class1=13.72 µs  t=-0.26  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=37999 batch=4  class0=13.89 µs  class1=13.91 µs  t=-1.78  no difference detected
+ML-DSA-87 z row + check, fixed   n=37999 batch=4  class0=4.08 µs  class1=4.09 µs  t=-1.48  no difference detected
+ML-DSA-87 z row + check, zero    n=37999 batch=4  class0=3.99 µs  class1=3.99 µs  t=0.12  no difference detected
+ML-DSA-87 z row + check, A/A     n=38000 batch=4  class0=4.02 µs  class1=4.02 µs  t=-0.38  no difference detected
+ML-DSA-87 pack z, fixed          n=37999 batch=4  class0=4.91 µs  class1=4.92 µs  t=-2.85  no difference detected
+ML-DSA-87 pack z, zero           n=37999 batch=4  class0=4.97 µs  class1=4.95 µs  t=2.57  no difference detected
+ML-DSA-87 private-key decoding   n=9499 batch=1  class0=70.45 µs  class1=70.20 µs  t=2.12  no difference detected
+control: ML-DSA Decompose, branches n=37999 batch=4  class0=767.99 ns  class1=829.00 ns  t=-148.88  DIFFERENCE
+sink=0
+##### chrome round 1 14:25:23
+Chrome: Google Chrome 159.0.8154.112 
+== Chrome js
+crossOriginIsolated=true
+ML-DSA-65 sign attempt, key      n=474 batch=1  class0=5.371 ms  class1=5.412 ms  t=-1.17  no difference detected
+ML-DSA-65 private-key check      n=474 batch=1  class0=3.723 ms  class1=3.735 ms  t=-0.60  no difference detected
+ML-DSA-87 sign attempt, key      n=474 batch=1  class0=8.794 ms  class1=8.756 ms  t=0.78  no difference detected
+ML-DSA-87 private-key check      n=474 batch=1  class0=6.614 ms  class1=6.562 ms  t=1.62  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.34 µs  class1=4.33 µs  t=1.13  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=18999 batch=4  class0=4.36 µs  class1=4.37 µs  t=-1.56  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.26 µs  class1=4.26 µs  t=0.24  no difference detected
+ML-DSA-65 z row + check, fixed   n=18999 batch=4  class0=1.53 µs  class1=1.52 µs  t=1.27  no difference detected
+ML-DSA-65 z row + check, zero    n=18999 batch=4  class0=1.48 µs  class1=1.49 µs  t=-1.10  no difference detected
+ML-DSA-65 z row + check, A/A     n=18999 batch=4  class0=1.53 µs  class1=1.53 µs  t=0.76  no difference detected
+ML-DSA-65 pack z, fixed          n=18999 batch=4  class0=4.42 µs  class1=4.42 µs  t=0.47  no difference detected
+ML-DSA-65 pack z, zero           n=18999 batch=4  class0=4.48 µs  class1=4.47 µs  t=0.53  no difference detected
+ML-DSA-65 private-key decoding   n=4749 batch=1  class0=97.68 µs  class1=97.82 µs  t=-0.51  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.63 µs  class1=4.63 µs  t=-0.13  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=19000 batch=4  class0=4.65 µs  class1=4.67 µs  t=-1.32  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.79 µs  class1=4.79 µs  t=0.65  no difference detected
+ML-DSA-87 z row + check, fixed   n=18999 batch=4  class0=1.57 µs  class1=1.58 µs  t=-1.05  no difference detected
+ML-DSA-87 z row + check, zero    n=19000 batch=4  class0=1.56 µs  class1=1.54 µs  t=1.41  no difference detected
+ML-DSA-87 z row + check, A/A     n=18999 batch=4  class0=1.53 µs  class1=1.53 µs  t=0.33  no difference detected
+ML-DSA-87 pack z, fixed          n=18999 batch=4  class0=4.61 µs  class1=4.58 µs  t=2.00  no difference detected
+ML-DSA-87 pack z, zero           n=19000 batch=4  class0=4.38 µs  class1=4.38 µs  t=0.14  no difference detected
+ML-DSA-87 private-key decoding   n=4749 batch=1  class0=133.81 µs  class1=133.52 µs  t=0.43  no difference detected
+control: ML-DSA Decompose, branches n=18999 batch=4  class0=918.51 ns  class1=1.69 µs  t=-78.85  DIFFERENCE
+sink=0
+CT-TIMING DONE
+== Chrome wasm
+crossOriginIsolated=true
+ML-DSA-65 sign attempt, key      n=474 batch=1  class0=3.284 ms  class1=3.329 ms  t=-2.28  no difference detected
+ML-DSA-65 private-key check      n=474 batch=1  class0=2.166 ms  class1=2.167 ms  t=-0.14  no difference detected
+ML-DSA-87 sign attempt, key      n=474 batch=1  class0=5.178 ms  class1=5.194 ms  t=-1.33  no difference detected
+ML-DSA-87 private-key check      n=474 batch=1  class0=3.756 ms  class1=3.785 ms  t=-0.97  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=18999 batch=4  class0=11.16 µs  class1=11.11 µs  t=1.39  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=18999 batch=4  class0=13.08 µs  class1=13.04 µs  t=1.78  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=18999 batch=4  class0=13.00 µs  class1=13.00 µs  t=-0.14  no difference detected
+ML-DSA-65 z row + check, fixed   n=18999 batch=4  class0=2.86 µs  class1=2.89 µs  t=-1.66  no difference detected
+ML-DSA-65 z row + check, zero    n=18999 batch=4  class0=4.07 µs  class1=4.05 µs  t=1.77  no difference detected
+ML-DSA-65 z row + check, A/A     n=18999 batch=4  class0=4.16 µs  class1=4.16 µs  t=0.45  no difference detected
+ML-DSA-65 pack z, fixed          n=18999 batch=4  class0=5.63 µs  class1=5.60 µs  t=1.76  no difference detected
+ML-DSA-65 pack z, zero           n=18999 batch=4  class0=5.12 µs  class1=5.14 µs  t=-1.39  no difference detected
+ML-DSA-65 private-key decoding   n=4749 batch=1  class0=44.87 µs  class1=44.86 µs  t=0.05  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=18999 batch=4  class0=13.13 µs  class1=13.10 µs  t=1.42  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=19000 batch=4  class0=12.98 µs  class1=13.00 µs  t=-1.02  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=18999 batch=4  class0=13.44 µs  class1=13.42 µs  t=0.89  no difference detected
+ML-DSA-87 z row + check, fixed   n=18999 batch=4  class0=4.15 µs  class1=4.14 µs  t=0.60  no difference detected
+ML-DSA-87 z row + check, zero    n=19000 batch=4  class0=4.14 µs  class1=4.15 µs  t=-0.26  no difference detected
+ML-DSA-87 z row + check, A/A     n=18999 batch=4  class0=4.08 µs  class1=4.09 µs  t=-0.74  no difference detected
+ML-DSA-87 pack z, fixed          n=18999 batch=4  class0=5.04 µs  class1=5.06 µs  t=-1.72  no difference detected
+ML-DSA-87 pack z, zero           n=19000 batch=4  class0=5.05 µs  class1=5.06 µs  t=-0.74  no difference detected
+ML-DSA-87 private-key decoding   n=4749 batch=1  class0=59.49 µs  class1=59.27 µs  t=1.70  no difference detected
+control: ML-DSA Decompose, branches n=18999 batch=4  class0=690.89 ns  class1=759.13 ns  t=-7.48  DIFFERENCE
+sink=0
+CT-TIMING DONE
+##### chrome round 2 14:28:01
+Chrome: Google Chrome 159.0.8154.112 
+== Chrome js
+crossOriginIsolated=true
+ML-DSA-65 sign attempt, key      n=474 batch=1  class0=5.196 ms  class1=5.252 ms  t=-2.60  no difference detected
+ML-DSA-65 private-key check      n=474 batch=1  class0=3.728 ms  class1=3.719 ms  t=0.42  no difference detected
+ML-DSA-87 sign attempt, key      n=474 batch=1  class0=8.573 ms  class1=8.550 ms  t=0.67  no difference detected
+ML-DSA-87 private-key check      n=474 batch=1  class0=6.717 ms  class1=6.825 ms  t=-2.69  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.51 µs  class1=4.51 µs  t=-0.49  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=18999 batch=4  class0=4.31 µs  class1=4.32 µs  t=-0.88  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.39 µs  class1=4.37 µs  t=2.16  no difference detected
+ML-DSA-65 z row + check, fixed   n=18999 batch=4  class0=1.53 µs  class1=1.53 µs  t=-0.23  no difference detected
+ML-DSA-65 z row + check, zero    n=18999 batch=4  class0=1.60 µs  class1=1.61 µs  t=-0.38  no difference detected
+ML-DSA-65 z row + check, A/A     n=18999 batch=4  class0=1.49 µs  class1=1.49 µs  t=0.74  no difference detected
+ML-DSA-65 pack z, fixed          n=18999 batch=4  class0=4.36 µs  class1=4.35 µs  t=0.60  no difference detected
+ML-DSA-65 pack z, zero           n=18999 batch=4  class0=4.33 µs  class1=4.36 µs  t=-1.75  no difference detected
+ML-DSA-65 private-key decoding   n=4749 batch=1  class0=94.14 µs  class1=94.26 µs  t=-0.43  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=18999 batch=4  class0=4.62 µs  class1=4.61 µs  t=0.61  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=19000 batch=4  class0=4.67 µs  class1=4.66 µs  t=0.71  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=18999 batch=4  class0=4.61 µs  class1=4.62 µs  t=-0.50  no difference detected
+ML-DSA-87 z row + check, fixed   n=18999 batch=4  class0=1.58 µs  class1=1.57 µs  t=0.61  no difference detected
+ML-DSA-87 z row + check, zero    n=19000 batch=4  class0=1.52 µs  class1=1.51 µs  t=0.65  no difference detected
+ML-DSA-87 z row + check, A/A     n=18999 batch=4  class0=1.56 µs  class1=1.55 µs  t=0.88  no difference detected
+ML-DSA-87 pack z, fixed          n=18999 batch=4  class0=4.46 µs  class1=4.45 µs  t=0.36  no difference detected
+ML-DSA-87 pack z, zero           n=19000 batch=4  class0=4.44 µs  class1=4.46 µs  t=-1.41  no difference detected
+ML-DSA-87 private-key decoding   n=4749 batch=1  class0=125.81 µs  class1=126.08 µs  t=-0.75  no difference detected
+control: ML-DSA Decompose, branches n=18999 batch=4  class0=902.75 ns  class1=1.67 µs  t=-77.41  DIFFERENCE
+sink=0
+CT-TIMING DONE
+== Chrome wasm
+crossOriginIsolated=true
+ML-DSA-65 sign attempt, key      n=474 batch=1  class0=3.290 ms  class1=3.274 ms  t=0.98  no difference detected
+ML-DSA-65 private-key check      n=474 batch=1  class0=2.156 ms  class1=2.160 ms  t=-0.60  no difference detected
+ML-DSA-87 sign attempt, key      n=474 batch=1  class0=5.171 ms  class1=5.179 ms  t=-0.66  no difference detected
+ML-DSA-87 private-key check      n=474 batch=1  class0=3.663 ms  class1=3.656 ms  t=0.89  no difference detected
+ML-DSA-65 Decompose+MakeHint row, A/A n=18999 batch=4  class0=11.22 µs  class1=11.14 µs  t=1.93  no difference detected
+ML-DSA-65 Decompose+MakeHint row, fixed n=18999 batch=4  class0=13.04 µs  class1=13.03 µs  t=0.80  no difference detected
+ML-DSA-65 Decompose+MakeHint row, zero n=18999 batch=4  class0=12.99 µs  class1=13.02 µs  t=-1.22  no difference detected
+ML-DSA-65 z row + check, fixed   n=18999 batch=4  class0=2.87 µs  class1=2.92 µs  t=-2.21  no difference detected
+ML-DSA-65 z row + check, zero    n=18999 batch=4  class0=4.17 µs  class1=4.16 µs  t=1.29  no difference detected
+ML-DSA-65 z row + check, A/A     n=18999 batch=4  class0=4.15 µs  class1=4.15 µs  t=0.64  no difference detected
+ML-DSA-65 pack z, fixed          n=18999 batch=4  class0=5.50 µs  class1=5.49 µs  t=0.26  no difference detected
+ML-DSA-65 pack z, zero           n=18999 batch=4  class0=5.03 µs  class1=4.99 µs  t=2.83  no difference detected
+ML-DSA-65 private-key decoding   n=4749 batch=1  class0=45.96 µs  class1=45.90 µs  t=0.44  no difference detected
+ML-DSA-87 Decompose+MakeHint row, A/A n=18999 batch=4  class0=13.03 µs  class1=13.04 µs  t=-0.39  no difference detected
+ML-DSA-87 Decompose+MakeHint row, fixed n=19000 batch=4  class0=13.06 µs  class1=13.04 µs  t=0.77  no difference detected
+ML-DSA-87 Decompose+MakeHint row, zero n=18999 batch=4  class0=12.96 µs  class1=12.98 µs  t=-0.67  no difference detected
+ML-DSA-87 z row + check, fixed   n=18999 batch=4  class0=4.15 µs  class1=4.16 µs  t=-0.61  no difference detected
+ML-DSA-87 z row + check, zero    n=19000 batch=4  class0=4.17 µs  class1=4.17 µs  t=-0.43  no difference detected
+ML-DSA-87 z row + check, A/A     n=18999 batch=4  class0=4.14 µs  class1=4.14 µs  t=0.01  no difference detected
+ML-DSA-87 pack z, fixed          n=18999 batch=4  class0=4.99 µs  class1=5.01 µs  t=-1.78  no difference detected
+ML-DSA-87 pack z, zero           n=19000 batch=4  class0=5.06 µs  class1=5.02 µs  t=2.77  no difference detected
+ML-DSA-87 private-key decoding   n=4749 batch=1  class0=60.10 µs  class1=60.29 µs  t=-1.11  no difference detected
+control: ML-DSA Decompose, branches n=18999 batch=4  class0=699.56 ns  class1=783.91 ns  t=-9.25  DIFFERENCE
+sink=0
+CT-TIMING DONE
+ALL DONE 14:35:01

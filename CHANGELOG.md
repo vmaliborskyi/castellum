@@ -1,8 +1,32 @@
-## Unreleased
+## 1.0.0-dev.3
 
+Fix: `StreamingAead` could repeat a nonce on very long streams. The
+segment index takes 4 bytes of each segment's nonce and was not checked,
+so a stream of more than 2^32 segments would reuse nonces under its key:
+from about 192 GiB of plaintext with the smallest segments (64 bytes), or
+4 PiB with the default (1 MiB). Encryption now refuses such a stream with
+a `StateError` and decryption rejects it. Found by our own review; shorter
+streams are not affected and their ciphertexts do not change.
+
+- ML-DSA: checked for the class of RUSTSEC-2026-0710 (orion) and
+  RUSTSEC-2026-0707 (fips204), where compilers turned constant-time
+  Decompose and the sign masks of bit packing into branches. No defect
+  found. The signing steps on secret data are now functions of their own,
+  measured one polynomial at a time on the VM, AOT, dart2js and dart2wasm,
+  in Chrome and in Flutter on Android; `tool/ct_audit/aot_mldsa.sh` checks
+  that their AOT code has no conditional jump on data. Signatures do not
+  change.
+- AEAD: tests that associated data is authenticated whole in every AEAD
+  and recipe, at lengths around every block boundary up to 100 KB, with
+  any byte changed (the class of OpenSSL CVE-2026-107495 in AES-CCM;
+  Castellum has no CCM and takes associated data in one piece).
+- tool/timing: the fixed input is copied from a pool like the random
+  inputs, and short checks scrub the caches before each sample (under
+  dart2wasm, the memory an input was copied from showed up as a
+  difference); `CT_ONLY` selects checks.
 - Docs: doc/ALGORITHM_STATUS.md records the status of the algorithms
   outside the library (NIST transitions of 2026-12-30, ECCG ACM 3.0), with
-  dates and links; README points to it. No code changes.
+  dates and links; README points to it.
 
 ## 1.0.0-dev.2
 

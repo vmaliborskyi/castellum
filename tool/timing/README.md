@@ -8,7 +8,11 @@ rather than assumed from the source.
 Verbauwhede, 2017): two classes of inputs are measured in random order and
 compared with Welch's t-test, the slowest 5% of each class dropped. Before
 the clock starts, the chosen input is copied into the same working buffers,
-so both classes run on the same memory and only the values differ. Every
+so both classes run on the same memory and only the values differ; the
+fixed input, too, is taken in turn from copies in separate memory, as many
+as there are random inputs, so that copying costs the same in both classes
+(the short ML-DSA checks also touch 2 MiB before every sample, see the
+result of 2027.01.01). Every
 check that can have one is paired with a variable-time control that the
 test must catch, and `ctEquals` also has an A/A baseline (the same input
 in both classes) that shows how large |t| gets from the measurement alone.
@@ -27,24 +31,30 @@ in both classes) that shows how large |t| gets from the measurement alone.
 | HMAC-SHA-256, ChaCha20-Poly1305, AES-256-GCM, AES-256-GCM-SIV (64 B) | one fixed random key | random keys | — |
 | Ed25519 / Ed448 signing, X25519 / X448 | one fixed random key | random keys | — |
 | `CtModField.secret`, gcd, modular inverse, division (1024-bit; RSA key generation and key checks) | one fixed random input | random inputs | — |
+| ML-DSA-65/87: one signing attempt, private-key check | one fixed key | random keys | — |
+| ML-DSA-65/87, one polynomial: Decompose with MakeHint and the rejection checks; z with its check; packing of z; private-key decoding | fixed random input; all zeros | random inputs | Decompose with branches; A/A baselines |
 
 `run_all.sh` runs the same file on the VM (JIT), AOT, dart2js and
 dart2wasm, the last two in Node (where the clock is `performance.now()`):
 
-    tool/timing/run_all.sh 1 dart node
+    tool/timing/run_all.sh 1 dart node [only]
+
+`only` (or `-DCT_ONLY=...` when compiling, the second argument of
+`ct_timing.dart` on the VM and AOT) runs just the checks whose name
+contains it, e.g. `ML-DSA`.
 
 `browser/run_chrome.sh` runs the dart2js and dart2wasm builds in headless
 Chrome from a local server with COOP/COEP headers (cross-origin isolated,
 so `performance.now()` has its finest resolution):
 
-    tool/timing/browser/run_chrome.sh dart google-chrome
+    tool/timing/browser/run_chrome.sh dart google-chrome [only]
 
 `flutter_app` runs the checks in a Flutter release build (AOT with the
 phone's settings: compressed pointers, where small integers are 31-bit);
 results go to the screen and to logcat (tag `flutter`). Build it with
 Flutter after copying `ct_timing.dart`, `clock_io.dart` and `clock_js.dart`
 into `flutter_app/lib/timing/` (`flutter create --platforms android .`
-first).
+first); `--dart-define=CT_ONLY=...` selects checks.
 
 Fixed-vs-random (dudect's original design) catches more than zero-vs-random:
 a fixed input is the same every time, so any branch on it is predicted and
@@ -53,6 +63,66 @@ the boxed 64-bit lanes of AES on the VM were found (2026.12.27).
 
 The result is evidence, not a proof: it says no difference was detected
 on this machine at this number of measurements.
+
+## Result 2027.01.01 (ML-DSA, #311)
+
+The class of RUSTSEC-2026-0710 (orion) and RUSTSEC-2026-0707 (fips204):
+compilers turned constant-time ML-DSA code (Decompose, the sign masks of
+bit packing) into branches. Dart 3.14.5, Node 26.15.1, Chrome 159, Intel
+Xeon E5-2680 v4; Flutter 3.47.7 (Dart 3.13.5) release build on the Android
+emulator. `run_all.sh 2 dart node ML-DSA` three times (twice the usual
+measurements), `browser/run_chrome.sh dart google-chrome ML-DSA` twice,
+the Flutter app built with `--dart-define=CT_ONLY=ML-DSA` three times.
+Logs: `result-2027-01-01-mldsa.log`,
+`result-2027-01-01-mldsa-android-emulator.log`.
+
+| Check | VM (JIT) | AOT | dart2js, Node | dart2wasm, Node | Chrome js | Chrome wasm | Flutter, Android emulator |
+|---|---|---|---|---|---|---|---|
+| ML-DSA-65 sign attempt, key | −0.6 / 0.4 / −0.6 | −1.2 / −0.8 / 0.4 | 0.4 / 1.5 / 0.4 | 0.7 / −0.2 / −0.2 | −1.2 / −2.6 | −2.3 / 1.0 | −0.3 / 0.4 / −1.9 |
+| ML-DSA-65 private-key check | −0.4 / −0.2 / −0.1 | 1.0 / −1.6 / 1.1 | −0.1 / −1.8 / −0.1 | 2.4 / −0.6 / 1.3 | −0.6 / 0.4 | −0.1 / −0.6 | 1.5 / −1.4 / −2.1 |
+| ML-DSA-87 sign attempt, key | 1.2 / −2.0 / −0.5 | 1.8 / −1.1 / −0.4 | −1.5 / −1.4 / 1.0 | 2.2 / −2.4 / −0.3 | 0.8 / 0.7 | −1.3 / −0.7 | −1.7 / −0.4 / 1.2 |
+| ML-DSA-87 private-key check | −0.8 / −1.1 / 1.1 | 0.3 / 0.0 / −1.1 | −0.1 / −0.8 / −1.0 | 0.9 / −1.2 / 2.7 | 1.6 / −2.7 | −1.0 / 0.9 | −0.1 / −2.1 / 1.7 |
+| ML-DSA-65 Decompose+MakeHint row, A/A | 1.4 / −1.4 / 0.1 | −0.2 / −1.9 / −1.3 | −2.5 / −1.9 / −1.7 | 2.5 / 3.5 / 1.6 | 1.1 / −0.5 | 1.4 / 1.9 | 0.6 / −0.3 / −0.2 |
+| ML-DSA-65 Decompose+MakeHint row, fixed | 1.4 / −1.8 / −1.4 | −0.1 / 1.2 / −1.5 | 0.7 / 0.7 / −0.7 | 2.1 / −0.5 / 2.7 | −1.6 / −0.9 | 1.8 / 0.8 | −2.5 / −0.5 / −2.7 |
+| ML-DSA-65 Decompose+MakeHint row, zero | 1.0 / −1.2 / −2.7 | 0.8 / −0.3 / −1.4 | −2.2 / −0.7 / −1.0 | 2.0 / 3.2 / −0.1 | 0.2 / 2.2 | −0.1 / −1.2 | −0.1 / −0.8 / 0.7 |
+| ML-DSA-65 z row + check, fixed | −0.5 / −2.3 / −7.4 | 3.2 / 0.6 / 1.2 | 0.9 / 0.4 / 1.1 | 0.7 / 0.4 / 0.3 | 1.3 / −0.2 | −1.7 / −2.2 | −2.7 / −1.9 / −0.3 |
+| ML-DSA-65 z row + check, zero | 0.7 / −2.0 / 0.0 | 2.6 / 1.8 / 1.9 | −1.6 / −0.6 / 0.5 | 1.6 / 0.7 / −1.3 | −1.1 / −0.4 | 1.8 / 1.3 | −0.9 / −0.8 / 0.0 |
+| ML-DSA-65 z row + check, A/A | −1.8 / 1.2 / −1.6 | 2.0 / −2.8 / 3.6 | −0.4 / 1.1 / 1.5 | −1.7 / 1.8 / −0.4 | 0.8 / 0.7 | 0.5 / 0.6 | 0.1 / 0.5 / 0.4 |
+| ML-DSA-65 pack z, fixed | −1.0 / −1.6 / 2.5 | 2.8 / 3.1 / 0.4 | −0.4 / −0.5 / 0.1 | 2.4 / −0.3 / 1.6 | 0.5 / 0.6 | 1.8 / 0.3 | −1.2 / −0.7 / 3.8 |
+| ML-DSA-65 pack z, zero | −0.9 / −2.2 / 1.6 | 4.7 / −1.4 / 4.5 | 0.1 / 1.6 / 2.1 | 0.3 / −1.4 / 2.0 | 0.5 / −1.8 | −1.4 / 2.8 | −2.0 / −2.6 / −0.2 |
+| ML-DSA-65 private-key decoding | −1.4 / 0.4 / −0.5 | 0.0 / 2.9 / 1.1 | 0.6 / −5.2 / 2.5 | 0.2 / 1.0 / 1.3 | −0.5 / −0.4 | 0.1 / 0.4 | −0.6 / −2.4 / −1.3 |
+| ML-DSA-87 Decompose+MakeHint row, A/A | 0.3 / −2.1 / 0.3 | 0.0 / −0.6 / 0.2 | 1.6 / 2.6 / 0.5 | −1.2 / 2.4 / −1.6 | −0.1 / 0.6 | 1.4 / −0.4 | −0.1 / 1.8 / 2.0 |
+| ML-DSA-87 Decompose+MakeHint row, fixed | −0.2 / 1.8 / −4.5 | −2.2 / −2.1 / −0.9 | 0.5 / 0.4 / 0.2 | −0.1 / −1.1 / −0.3 | −1.3 / 0.7 | −1.0 / 0.8 | −1.2 / −2.8 / −1.3 |
+| ML-DSA-87 Decompose+MakeHint row, zero | 3.3 / −0.1 / 0.3 | −0.7 / −0.8 / 1.7 | 0.1 / −1.1 / 2.8 | 0.9 / 0.6 / −1.8 | 0.7 / −0.5 | 0.9 / −0.7 | −0.9 / −1.3 / 0.0 |
+| ML-DSA-87 z row + check, fixed | 0.5 / −0.5 / 7.7 | −1.6 / 3.5 / −0.8 | 1.6 / −3.3 / −1.9 | 0.5 / −0.2 / −1.5 | −1.1 / 0.6 | 0.6 / −0.6 | −0.8 / −2.8 / −0.9 |
+| ML-DSA-87 z row + check, zero | 3.5 / 1.9 / −5.6 | 1.3 / −0.8 / 0.8 | 4.7 / −1.8 / −0.9 | −0.6 / 0.1 / 0.1 | 1.4 / 0.7 | −0.3 / −0.4 | −0.3 / −1.4 / 0.4 |
+| ML-DSA-87 z row + check, A/A | 4.3 / −0.8 / 0.3 | −0.9 / 1.9 / −0.8 | 0.8 / −2.4 / 0.6 | −2.2 / −0.4 / −0.4 | 0.3 / 0.9 | −0.7 / 0.0 | −0.4 / −0.6 / 0.3 |
+| ML-DSA-87 pack z, fixed | −1.0 / 0.5 / −2.4 | 4.2 / 1.8 / 2.6 | −2.2 / 0.4 / 3.0 | −0.8 / −0.8 / −2.9 | 2.0 / 0.4 | −1.7 / −1.8 | 0.1 / −0.6 / 1.9 |
+| ML-DSA-87 pack z, zero | −1.8 / 0.5 / 0.0 | 0.7 / 0.2 / 2.3 | −0.1 / −2.1 / 1.3 | −0.3 / 0.8 / 2.6 | 0.1 / −1.4 | −0.7 / 2.8 | −0.8 / −0.9 / −0.6 |
+| ML-DSA-87 private-key decoding | −0.4 / 0.9 / 1.7 | −3.0 / 1.7 / −1.7 | −0.4 / 1.7 / 1.2 | 0.9 / −0.1 / 2.1 | 0.4 / −0.8 | 1.7 / −1.1 | 0.1 / 1.3 / −3.0 |
+| control: ML-DSA Decompose, branches | −1 204 / −1 135 / −1 097 | −290 / −1 179 / −924 | −927 / −367 / −798 | −201 / −169 / −149 | −78.8 / −77.4 | −7.5 / −9.2 | −159 / −328 / −369 |
+
+How to read it:
+
+* No difference in any ML-DSA check on any platform; the control
+  (Decompose written with branches) is caught everywhere.
+* Single exceedances with changing sign are noise, as the A/A rows show
+  (up to 4.3 here, up to 33 on AOT in 2026.12.27): z on the VM (−7.4 and
+  +7.7 in the same round), the packing of z on AOT (up to 4.7). The AOT
+  machine code of these steps has no conditional jump other than its loop
+  bound and bounds checks (`tool/ct_audit/aot_mldsa.sh`).
+* The harness first showed a difference under dart2wasm, with a sign that
+  followed the measurement setup rather than the data:
+  `result-2027-01-01-mldsa-no-pool.log` (the fixed input vs a pool of 64
+  random inputs: t = −16, the fixed input faster; even vs 64 copies of
+  one other input, t = −11.8, while single inputs with different values
+  never differed), `result-2027-01-01-mldsa-no-scrub.log` (with a pool of
+  copies of the fixed input: t = +17, the fixed input slower). Where an
+  input was copied from decided the cache state, not its values. Since
+  then class 0 takes copies of the fixed input from a pool like class 1,
+  and the short ML-DSA checks touch 2 MiB before every sample (`scrub`);
+  the dart2wasm rows above are from that setup. The wasm code of these
+  steps has no branch either (wat listing read by hand).
 
 ## Result 2026.12.27 (1.0.0-dev.2)
 
