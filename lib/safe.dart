@@ -21,5 +21,5 @@ export 'src/safe/errors.dart';
 export 'src/safe/kdf.dart';
 export 'src/safe/keyset.dart'
     show KeySet, KeySetManager, KeyStore, SafeKey, KeyStatus;
-export 'src/safe/recipes.dart';
+export 'src/safe/recipes.dart' hide streamingAeadForTest;
 export 'src/safe/templates.dart';

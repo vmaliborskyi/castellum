@@ -725,6 +725,48 @@ class MlDsa {
     return (pk, sk);
   }
 
+  // ---- signing: the per-polynomial steps on secret data, in constant
+  // time (also measured on their own by tool/timing, see the *ForTest
+  // functions at the end of this file).
+
+  // z = y + c·s1 and its rejection check (||z||inf >= gamma1 - beta).
+  int _zRow(_Poly y, _Poly cs1, _Poly z) {
+    var reject = 0;
+    for (var i = 0; i < _n; i++) {
+      z[i] = _add(y[i], cs1[i]);
+      reject |= ctIsNegative(gamma1 - beta - 1 - _abs(_center(z[i])));
+    }
+    return reject;
+  }
+
+  // One row of hints: r = w - c·s2, the rejection checks on LowBits(r) and
+  // on c·t0, and MakeHint(-c·t0, r + c·t0). Returns (reject, hint weight).
+  (int, int) _hintRow(_Poly w, _Poly cs2, _Poly ct0, _Poly hRow) {
+    var reject = 0, weight = 0;
+    for (var j = 0; j < _n; j++) {
+      final r = _sub(w[j], cs2[j]);
+      final (r1, r0) = _decompose(r);
+      reject |= ctIsNegative(gamma2 - beta - 1 - _abs(r0));
+      reject |= ctIsNegative(gamma2 - 1 - _abs(_center(ct0[j])));
+      // MakeHint(-ct0, r + ct0) = HighBits(r + ct0) != HighBits(r)
+      final v1 = _highBits(_add(r, ct0[j]));
+      final diff = v1 ^ r1;
+      final hbit = ctIsNegative(-diff);
+      hRow[j] = hbit;
+      weight += hbit;
+    }
+    return (reject, weight);
+  }
+
+  // BitPack(z, gamma1 - 1, gamma1) into [out] at [off].
+  void _packZ(_Poly z, Uint8List out, int off) {
+    final v = _Poly(_n);
+    for (var i = 0; i < _n; i++) {
+      v[i] = gamma1 - _center(z[i]);
+    }
+    _pack(v, _zBits, out, off);
+  }
+
   // ---- signing
 
   (Uint8List, Uint8List, Uint8List, List<_Poly>, List<_Poly>, List<_Poly>)
@@ -777,7 +819,15 @@ class MlDsa {
   Uint8List _mu(Uint8List tr, List<Uint8List> mPrime) =>
       _shake(256, [tr, ...mPrime], 64);
 
-  Uint8List _signMu(Uint8List sk, Uint8List mu, Uint8List rnd) {
+  // [probe] (timing tests only, see [mlDsaSignAttemptForTest]): run the
+  // first attempt to the end whatever its rejection checks give, without
+  // encoding the hints, and return it. Never a signature.
+  Uint8List _signMu(
+    Uint8List sk,
+    Uint8List mu,
+    Uint8List rnd, {
+    bool probe = false,
+  }) {
     final (rho, key, tr, s1, s2, t0) = _skDecode(sk);
     final s1Hat = [for (final p in s1) _copy(p)..let(_ntt)];
     final s2Hat = [for (final p in s2) _copy(p)..let(_ntt)];
@@ -810,44 +860,33 @@ class MlDsa {
       for (var j = 0; j < l; j++) {
         final cs1 = _pointwise(cHat, s1Hat[j])..let(_invNtt);
         final zz = _Poly(_n);
-        for (var i = 0; i < _n; i++) {
-          zz[i] = _add(y[j][i], cs1[i]);
-          reject |= ctIsNegative(gamma1 - beta - 1 - _abs(_center(zz[i])));
-        }
+        reject |= _zRow(y[j], cs1, zz);
         z.add(zz);
       }
-      final hints = <List<int>>[];
+      final hints = <_Poly>[];
       var weight = 0;
       for (var i = 0; i < k; i++) {
         final cs2 = _pointwise(cHat, s2Hat[i])..let(_invNtt);
         final ct0 = _pointwise(cHat, t0Hat[i])..let(_invNtt);
-        final hRow = List<int>.filled(_n, 0);
-        for (var j = 0; j < _n; j++) {
-          final r = _sub(w[i][j], cs2[j]);
-          final (r1, r0) = _decompose(r);
-          reject |= ctIsNegative(gamma2 - beta - 1 - _abs(r0));
-          reject |= ctIsNegative(gamma2 - 1 - _abs(_center(ct0[j])));
-          // MakeHint(-ct0, r + ct0) = HighBits(r + ct0) != HighBits(r)
-          final v1 = _highBits(_add(r, ct0[j]));
-          final diff = v1 ^ r1;
-          final hbit = ctIsNegative(-diff);
-          hRow[j] = hbit;
-          weight += hbit;
-        }
+        final hRow = _Poly(_n);
+        final (rej, wt) = _hintRow(w[i], cs2, ct0, hRow);
+        reject |= rej;
+        weight += wt;
         hints.add(hRow);
       }
       reject |= ctIsNegative(omega - weight);
-      if (reject != 0) continue;
+      if (reject != 0 && !probe) continue;
       // sigEncode
       final sig = Uint8List(signatureLength)
         ..setRange(0, _cTildeLength, cTilde);
       var off = _cTildeLength;
       for (final p in z) {
-        _pack([for (final x in p) gamma1 - _center(x)], _zBits, sig, off);
+        _packZ(p, sig, off);
         off += 32 * _zBits;
       }
+      // The hints are public once the signature is accepted.
       var idx = 0;
-      for (var i = 0; i < k; i++) {
+      for (var i = 0; i < k && !probe; i++) {
         for (var j = 0; j < _n; j++) {
           if (hints[i][j] == 1) sig[off + idx++] = j;
         }
@@ -865,6 +904,7 @@ class MlDsa {
         p.fillRange(0, _n, 0);
       }
       rho2.fillRange(0, rho2.length, 0);
+      if (probe) sig[0] ^= reject;
       return sig;
     }
   }
@@ -1083,6 +1123,45 @@ class MlDsa {
       mu.length == 64 &&
       _verifyMu(publicKey, mu, signature);
 }
+
+/// For timing tests only (tool/timing/ct_timing.dart): one signing attempt
+/// of [p] with [privateKey] (the first, kappa = 0) run to the end whatever
+/// its rejection checks give: key decoding, the NTTs, w and HighBits, the
+/// rejection checks, MakeHint and the packing of z. The hints are not
+/// encoded. The result is not a signature. Not exported by the library.
+Uint8List mlDsaSignAttemptForTest(
+  MlDsa p,
+  Uint8List privateKey,
+  Uint8List mu,
+  Uint8List rnd,
+) => p._signMu(privateKey, mu, rnd, probe: true);
+
+/// For timing tests only: [MlDsa]'s z = y + c·s1 with its rejection check,
+/// on one polynomial. Not exported by the library.
+int mlDsaZRowForTest(MlDsa p, Int32List y, Int32List cs1, Int32List z) =>
+    p._zRow(y, cs1, z);
+
+/// For timing tests only: one row of the signing rejection checks and
+/// MakeHint (Decompose, HighBits, the sign masks). Not exported.
+int mlDsaHintRowForTest(
+  MlDsa p,
+  Int32List w,
+  Int32List cs2,
+  Int32List ct0,
+  Int32List hints,
+) {
+  final (reject, weight) = p._hintRow(w, cs2, ct0, hints);
+  return reject ^ weight;
+}
+
+/// For timing tests only: the bit packing of z in a signature. Not exported.
+void mlDsaPackZForTest(MlDsa p, Int32List z, Uint8List out) =>
+    p._packZ(z, out, 0);
+
+/// For timing tests only: decoding of an expanded private key (the
+/// unpacking and range checks of s1, s2, t0). Not exported.
+int mlDsaSkDecodeForTest(MlDsa p, Uint8List privateKey) =>
+    p._skDecode(privateKey).$4[0][0];
 
 extension<T> on T {
   T let(void Function(T) f) {

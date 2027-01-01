@@ -13,7 +13,13 @@ export 'src/primitives/eddsa.dart';
 export 'src/primitives/okp_keys.dart';
 export 'src/primitives/aes_gcm_siv.dart';
 export 'src/primitives/ml_kem.dart';
-export 'src/primitives/ml_dsa.dart';
+export 'src/primitives/ml_dsa.dart'
+    hide
+        mlDsaSignAttemptForTest,
+        mlDsaZRowForTest,
+        mlDsaHintRowForTest,
+        mlDsaPackZForTest,
+        mlDsaSkDecodeForTest;
 export 'src/primitives/aes_gcm.dart';
 export 'src/primitives/kem.dart';
 export 'src/primitives/hpke.dart';

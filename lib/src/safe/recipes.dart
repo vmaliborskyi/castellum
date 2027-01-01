@@ -374,7 +374,17 @@ class _StreamingAead implements StreamingAead {
   final KeySet ks;
   final Crypto c;
   final int segmentSize;
-  _StreamingAead(this.ks, this.c, {this.segmentSize = 1 << 20}) {
+
+  /// Segment indices are 4 bytes of the nonce: 0 .. 2^32 - 1. A longer
+  /// stream would repeat a nonce under the same key, so it is refused
+  /// (lowered only by tests).
+  final int maxIndex;
+  _StreamingAead(
+    this.ks,
+    this.c, {
+    this.segmentSize = 1 << 20,
+    this.maxIndex = 0xffffffff,
+  }) {
     _checkKind(ks, KeyKind.streamingAead);
   }
 
@@ -434,6 +444,12 @@ class _StreamingAead implements StreamingAead {
         // Keep at least one full segment back: only then is it known that
         // the segment is not the last one.
         while (buf.length > ptSegment) {
+          if (index >= maxIndex) {
+            throw StateError(
+              'stream too long: more than 2^32 segments of $segmentSize '
+              'bytes would repeat a nonce; use a larger segment size',
+            );
+          }
           final all = buf.takeBytes();
           yield await _seal(
             c,
@@ -502,6 +518,7 @@ class _StreamingAead implements StreamingAead {
           }
         }
         while (buf.length > segment) {
+          if (index >= maxIndex) throw const DecryptionFailed();
           final all = buf.takeBytes();
           yield await _open(
             c,
@@ -752,6 +769,21 @@ class _Mac implements Mac {
     if (!ok) throw const MacInvalid();
   }
 }
+
+/// For tests only: a streaming AEAD whose segment index stops at
+/// [maxIndex] instead of 2^32 - 1, so that the limit can be reached with a
+/// small stream. Not exported by the library.
+StreamingAead streamingAeadForTest(
+  KeySet ks,
+  int segmentSize,
+  int maxIndex, {
+  Crypto? crypto,
+}) => _StreamingAead(
+  ks,
+  crypto ?? Crypto.standard,
+  segmentSize: segmentSize,
+  maxIndex: maxIndex,
+);
 
 /// Obtaining recipes from a key set. [crypto] chooses the providers and
 /// the policy (default: [Crypto.standard], the Dart provider and the

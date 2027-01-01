@@ -95,7 +95,9 @@ then segments: ciphertext segment = AEAD(plaintext segment) (segment size bytes,
 (32)`. Segment i is encrypted with nonce `prefix || i (4) || last (1)`,
 last = 1 only for the final segment (which may be empty), and associated
 data = header. Plaintext segments are segment size − 16 bytes. Default
-segment size 1 MiB; 64 bytes to 16 MiB, powers of two. Truncation,
+segment size 1 MiB; 64 bytes to 16 MiB, powers of two. A stream has at
+most 2^32 segments (i from 0 to 2^32 − 1): encryption refuses a longer one
+and decryption rejects it, since the index would repeat a nonce. Truncation,
 reordering, appending and a changed header are detected; plaintext is
 released only per authenticated segment.
 

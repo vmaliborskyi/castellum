@@ -1,14 +1,15 @@
 #!/bin/bash
 # Runs ct_timing in headless Chrome, dart2js and dart2wasm builds, from a
 # local server with COOP/COEP (cross-origin isolated: finest timer).
-# Usage: tool/timing/browser/run_chrome.sh [dart] [chrome]; output on stdout.
+# Usage: tool/timing/browser/run_chrome.sh [dart] [chrome] [only]; output on stdout.
 set -u
 cd "$(dirname "$0")/../../.."
-D=${1:-dart}; CHROME=${2:-google-chrome}
+D=${1:-dart}; CHROME=${2:-google-chrome}; ONLY=${3:-}
+DEF=(); [ -n "$ONLY" ] && DEF=("-DCT_ONLY=$ONLY")
 O=$(mktemp -d); PORT=18431
 cp tool/timing/browser/js.html tool/timing/browser/wasm.html "$O/"
-$D compile js -O2 tool/timing/ct_timing.dart -o "$O/ct.js" > /dev/null || exit 2
-$D compile wasm -O2 tool/timing/ct_timing.dart -o "$O/ct.wasm" > /dev/null || exit 2
+$D compile js -O2 "${DEF[@]}" tool/timing/ct_timing.dart -o "$O/ct.js" > /dev/null || exit 2
+$D compile wasm -O2 "${DEF[@]}" tool/timing/ct_timing.dart -o "$O/ct.wasm" > /dev/null || exit 2
 python3 tool/timing/browser/serve.py "$O" $PORT & SRV=$!
 sleep 1
 echo "Chrome: $($CHROME --version)"

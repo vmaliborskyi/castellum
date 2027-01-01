@@ -27,13 +27,28 @@
 ///   size of each CRT half of RSA-2048): fixed exponent 1 (padded to the
 ///   full length) vs random exponents. Control: BigInt.modPow.
 ///
+/// * ML-DSA-65 and ML-DSA-87 signing (one attempt run to the end: key
+///   decoding, NTTs, HighBits/Decompose, the rejection checks, MakeHint,
+///   the packing of z) and the private-key consistency check: one fixed key
+///   vs random keys (the class of RUSTSEC-2026-0710 and RUSTSEC-2026-0707,
+///   where compilers turned Decompose and the sign masks of bit packing into
+///   branches). Control: Decompose written with a branch, all-zero
+///   coefficients vs random ones. Whole signatures are not compared: the
+///   number of attempts depends on the key by design (FIPS 204), and key
+///   generation samples s1 and s2 by rejection, which shows only which
+///   SHAKE output was rejected. The same steps are also measured one
+///   polynomial at a time (Decompose with MakeHint and the rejection
+///   checks, z with its check, the packing of z, private-key decoding),
+///   against fixed and all-zero inputs.
+///
 /// Run the same file on every compiler (tool/timing/run_all.sh does all four):
 ///   dart run tool/timing/ct_timing.dart [scale]                  (VM, JIT)
 ///   dart compile exe tool/timing/ct_timing.dart -o t && ./t       (AOT)
 ///   dart compile js -O2 tool/timing/ct_timing.dart -o ct.js && node ct.js
 ///   dart compile wasm -O2 tool/timing/ct_timing.dart -o out/ct.wasm &&
 ///     node tool/timing/run_wasm.mjs out
-/// [scale] multiplies the number of measurements (default 1). Under dart2js
+/// [scale] multiplies the number of measurements (default 1); a second
+/// argument (or -DCT_ONLY=...) runs only the checks whose name contains it. Under dart2js
 /// `main` gets no arguments in Node, so the default is used there.
 library;
 
@@ -57,6 +72,7 @@ import 'package:castellum/src/hash/sha256.dart';
 import 'package:castellum/src/hash/sha512.dart';
 import 'package:castellum/src/math/ct_mod.dart';
 import 'package:castellum/src/math/ct_nat.dart';
+import 'package:castellum/src/primitives/ml_dsa.dart';
 import 'package:castellum/src/primitives/ml_kem.dart';
 
 import 'clock_io.dart' if (dart.library.js_interop) 'clock_js.dart';
@@ -107,7 +123,27 @@ double welch(Stats a, Stats b, double crop) {
   return (ma - mb) / sqrt(va / na + vb / nb);
 }
 
+/// Control: ML-DSA Decompose (gamma2 = (q - 1)/32) written with branches,
+/// the way a compiler might turn the masked version into jumps.
+int branchyDecompose(Int32List a) {
+  var acc = 0;
+  for (var i = 0; i < a.length; i++) {
+    final r = a[i];
+    var a1 = (r + 127) >> 7;
+    a1 = ((a1 * 1025 + (1 << 21)) >> 22) & 15;
+    var a0 = r - a1 * 2 * 261888;
+    if (a0 > 4190208) a0 -= 8380417;
+    if (a0 < 0) acc += 1;
+    acc += a1 + a0;
+  }
+  return acc;
+}
+
 int sink = 0;
+
+/// Only checks whose name contains this run: the second argument, or
+/// -DCT_ONLY=... at compile time (dart2js and dart2wasm get no arguments).
+String only = const String.fromEnvironment('CT_ONLY');
 final Random rnd = Random(20261225);
 
 Uint8List randomBytes(int n) {
@@ -138,6 +174,7 @@ void measure(
   int batch, {
   int warmup = 200,
 }) {
+  if (only.isNotEmpty && !name.contains(only)) return;
   final c0 = Stats(), c1 = Stats();
   for (var i = 0; i < warmup; i++) {
     prepare((i & 1) == 0 ? fixed : random[i % random.length]);
@@ -166,6 +203,7 @@ void measure(
 
 void main(List<String> args) {
   final scale = args.isNotEmpty ? double.parse(args[0]) : 1.0;
+  if (args.length > 1) only = args[1];
   int n(int base) => max(100, (base * scale).round());
 
   // ctEquals: where the first difference sits.
@@ -565,6 +603,148 @@ void main(List<String> args) {
     n(600),
     1,
     warmup: 20,
+  );
+  // ML-DSA (RUSTSEC-2026-0710, RUSTSEC-2026-0707): one signing attempt and
+  // the private-key check, one fixed key vs random keys.
+  for (final p in [MlDsa.mlDsa65, MlDsa.mlDsa87]) {
+    Uint8List skOf() => p.keyPairFromSeed(randomBytes(MlDsa.seedLength)).$2;
+    final skFixed = skOf();
+    final sks = <Object>[for (var i = 0; i < 24; i++) skOf()];
+    final skb = Uint8List(skFixed.length);
+    final mu = randomBytes(64), rnd32 = randomBytes(32);
+    measure(
+      '${p.name} sign attempt, key',
+      (x) => skb.setAll(0, x as List<int>),
+      () => sink += mlDsaSignAttemptForTest(p, skb, mu, rnd32)[0],
+      skFixed,
+      sks,
+      n(500),
+      1,
+      warmup: 30,
+    );
+    measure(
+      '${p.name} private-key check',
+      (x) => skb.setAll(0, x as List<int>),
+      () => sink += p.publicKeyFromPrivateKey(skb)[0],
+      skFixed,
+      sks,
+      n(500),
+      1,
+      warmup: 30,
+    );
+  }
+  // The same steps one polynomial at a time (many more measurements, so a
+  // branch of a few nanoseconds per coefficient shows): fixed random inputs
+  // vs random ones, and all-zero inputs (every sign bit and every Decompose
+  // case the same) vs random ones.
+  Int32List polyQ() =>
+      Int32List.fromList([for (var j = 0; j < 256; j++) rnd.nextInt(8380417)]);
+  Int32List polySmall(int bound) => Int32List.fromList([
+    for (var j = 0; j < 256; j++)
+      (rnd.nextInt(2 * bound + 1) - bound) % 8380417,
+  ]);
+  for (final p in [MlDsa.mlDsa65, MlDsa.mlDsa87]) {
+    final w = Int32List(256), cs2 = Int32List(256), ct0 = Int32List(256);
+    final hints = Int32List(256);
+    List<Int32List> triple() => [polyQ(), polySmall(p.beta), polySmall(4096)];
+    void putTriple(Object x) {
+      final t = x as List<Int32List>;
+      w.setAll(0, t[0]);
+      cs2.setAll(0, t[1]);
+      ct0.setAll(0, t[2]);
+    }
+
+    final triples = <Object>[for (var i = 0; i < 64; i++) triple()];
+    for (final (label, fixed) in [
+      ('fixed', triple()),
+      ('zero', [Int32List(256), Int32List(256), Int32List(256)]),
+    ]) {
+      measure(
+        '${p.name} Decompose+MakeHint row, $label',
+        putTriple,
+        () => sink += mlDsaHintRowForTest(p, w, cs2, ct0, hints),
+        fixed,
+        triples,
+        n(20000),
+        4,
+        warmup: 2000,
+      );
+    }
+    final y = Int32List(256), cs1 = Int32List(256), z = Int32List(256);
+    List<Int32List> pair() => [polySmall(p.gamma1 - 1), polySmall(p.beta)];
+    void putPair2(Object x) {
+      final t = x as List<Int32List>;
+      y.setAll(0, t[0]);
+      cs1.setAll(0, t[1]);
+    }
+
+    final yPairs = <Object>[for (var i = 0; i < 64; i++) pair()];
+    for (final (label, fixed) in [
+      ('fixed', pair()),
+      ('zero', [Int32List(256), Int32List(256)]),
+    ]) {
+      measure(
+        '${p.name} z row + check, $label',
+        putPair2,
+        () => sink += mlDsaZRowForTest(p, y, cs1, z),
+        fixed,
+        yPairs,
+        n(20000),
+        4,
+        warmup: 2000,
+      );
+    }
+    final zIn = Int32List(256);
+    final zOut = Uint8List(32 * 20);
+    final zs = <Object>[
+      for (var i = 0; i < 64; i++) polySmall(p.gamma1 - p.beta - 1),
+    ];
+    for (final (label, fixed) in [
+      ('fixed', polySmall(p.gamma1 - p.beta - 1)),
+      ('zero', Int32List(256)),
+    ]) {
+      measure(
+        '${p.name} pack z, $label',
+        (x) => zIn.setAll(0, x as List<int>),
+        () {
+          mlDsaPackZForTest(p, zIn, zOut);
+          sink += zOut[7];
+        },
+        fixed,
+        zs,
+        n(20000),
+        4,
+        warmup: 2000,
+      );
+    }
+    Uint8List skOf() => p.keyPairFromSeed(randomBytes(MlDsa.seedLength)).$2;
+    final skb = Uint8List(skOf().length);
+    measure(
+      '${p.name} private-key decoding',
+      (x) => skb.setAll(0, x as List<int>),
+      () => sink += mlDsaSkDecodeForTest(p, skb),
+      skOf(),
+      [for (var i = 0; i < 24; i++) skOf()],
+      n(5000),
+      1,
+      warmup: 200,
+    );
+  }
+  final polyIn = Int32List(256);
+  final polyZero = Int32List(256);
+  final polys = <Object>[
+    for (var i = 0; i < 64; i++)
+      Int32List.fromList([for (var j = 0; j < 256; j++) rnd.nextInt(8380417)]),
+  ];
+  measure(
+    'control: ML-DSA Decompose, branches',
+    (x) => polyIn.setAll(0, x as List<int>),
+    () => sink += branchyDecompose(polyIn),
+    polyZero,
+    polys,
+    n(20000),
+    4,
+    warmup: 2000,
   );
   print('sink=${sink & 1}');
 }
