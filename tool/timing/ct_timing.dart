@@ -160,6 +160,17 @@ String _ns(double v) => v >= 1e6
     ? '${(v / 1e3).toStringAsFixed(2)} µs'
     : '${v.toStringAsFixed(2)} ns';
 
+/// Touches 2 MiB, one byte per 64-byte line, so that the caches are in
+/// the same state before every sample whatever memory the input was copied
+/// from (where it came from showed up under dart2wasm, with either sign,
+/// while single inputs with different values did not differ).
+final Uint8List _scrubBuffer = Uint8List(2 << 20);
+void _scrubCaches() {
+  for (var i = 0; i < _scrubBuffer.length; i += 64) {
+    _scrubBuffer[i]++;
+  }
+}
+
 /// A copy of a measurement input in new memory, or null for other types.
 Object? _copyInput(Object x) => switch (x) {
   Uint8List b => Uint8List.fromList(b),
@@ -189,6 +200,7 @@ void measure(
   int batch, {
   int warmup = 200,
   List<Object>? fixedPool,
+  bool scrub = false,
 }) {
   if (only.isNotEmpty && !name.contains(only)) return;
   if (fixedPool == null && random.length > 1) {
@@ -208,6 +220,7 @@ void measure(
           ? (fixedPool == null ? fixed : fixedPool[f++ % fixedPool.length])
           : random[r++ % random.length],
     );
+    if (scrub) _scrubCaches();
     final t0 = nowNs();
     for (var k = 0; k < batch; k++) {
       op();
@@ -688,6 +701,7 @@ void main(List<String> args) {
       n(20000),
       4,
       warmup: 2000,
+      scrub: true,
     );
     for (final (label, fixed) in [
       ('fixed', triple()),
@@ -702,6 +716,7 @@ void main(List<String> args) {
         n(20000),
         4,
         warmup: 2000,
+        scrub: true,
       );
     }
     final y = Int32List(256), cs1 = Int32List(256), z = Int32List(256);
@@ -726,6 +741,7 @@ void main(List<String> args) {
         n(20000),
         4,
         warmup: 2000,
+        scrub: true,
       );
     }
     // Baseline A/A for the short ML-DSA steps: the same input in both
@@ -739,6 +755,7 @@ void main(List<String> args) {
       n(20000),
       4,
       warmup: 2000,
+      scrub: true,
     );
     final zIn = Int32List(256);
     final zOut = Uint8List(32 * 20);
@@ -761,6 +778,7 @@ void main(List<String> args) {
         n(20000),
         4,
         warmup: 2000,
+        scrub: true,
       );
     }
     Uint8List skOf() => p.keyPairFromSeed(randomBytes(MlDsa.seedLength)).$2;
@@ -774,6 +792,7 @@ void main(List<String> args) {
       n(5000),
       1,
       warmup: 200,
+      scrub: true,
     );
   }
   final polyIn = Int32List(256);
@@ -791,6 +810,7 @@ void main(List<String> args) {
     n(20000),
     4,
     warmup: 2000,
+    scrub: true,
   );
   print('sink=${sink & 1}');
 }

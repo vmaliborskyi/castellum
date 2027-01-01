@@ -69,6 +69,16 @@ code, and they are checked on the compiled output and by measurement.
   fixed-vs-random: a fixed key that runs faster or slower than random keys
   means a branch or a boxed value that depends on the key (this is how the
   boxed lanes of AES on the VM were found).
+* `tool/ct_audit/aot_mldsa.sh` compiles ML-DSA with Dart AOT and lists
+  every conditional jump in the signing steps on secret data (z and its
+  check, Decompose with MakeHint and the rejection checks, the packing of
+  z): they may only be loop bounds, bounds checks and the runtime's own
+  checks. This is the class of RUSTSEC-2026-0710 (orion) and
+  RUSTSEC-2026-0707 (fips204), where the compiler turned constant-time
+  Decompose and sign masks into branches; Castellum's AOT code has none
+  (checked 2027-01-01, Dart 3.14.5, x86-64). dart2wasm emits no branch in
+  these steps either (wat listing read by hand); V8 and dart2js are
+  covered by the timing checks.
 * Operation counts that must not depend on the secret are checked in the
   tests (`CtModField` counts its field operations when assertions are on).
 
@@ -90,6 +100,13 @@ code, and they are checked on the compiled output and by measurement.
   candidate is discarded, so only the number of tries can be seen.
   Miller–Rabin always does the squarings for 2^64 ‖ p − 1; a candidate with
   more (one in 2^64) is refused.
+* **ML-DSA**: key generation samples s1 and s2 by rejection (FIPS 204,
+  RejBoundedPoly), as every implementation does: the time shows which
+  SHAKE output was refused, which says nothing about the accepted
+  coefficients. Signing repeats until its checks pass, so the number of
+  attempts depends on the key and the message by design; each attempt runs
+  in constant time, rejected ones included, and the hints are encoded only
+  once the signature is accepted (they are public then).
 * **BigInt at the API boundary**: keys given or returned as BigInt (the
   RSA key classes, DER INTEGERs of private keys) are converted to and from
   fixed-length bytes once; that conversion reveals the length of the
